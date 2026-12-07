@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#223e37">
+<title>观象 · 术数排盘工作台</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#route-main">跳至当前页面</a>
+<div class="app-frame">
+  <header id="app-header" class="app-header">
+    <div class="site-sign"><span class="brandmark" aria-hidden="true"></span><strong>观象</strong></div>
+    <nav class="primary-nav" aria-label="主要页面"><a data-destination="cast" href="#/cast">起盘</a><a data-destination="archive" href="#/archive">盘例</a><a data-destination="knowledge" href="#/knowledge">知识库</a></nav>
+    <button id="settings-btn" class="icon-btn" data-action="settings" aria-label="工作台设置" title="工作台设置"></button>
+  </header>
+  <main id="route-main" tabindex="-1"></main>
+</div>
+<template id="route-pages">
+  <section id="cast-page" class="cast-page">
+    <aside id="sidebar" aria-label="起盘门类"><div class="rail-title">起盘门类</div><nav id="nav" aria-label="术数门类"></nav></aside>
+    <div class="cast-content"><div class="cast-heading"><div><h1 id="heading" tabindex="-1"></h1><p id="hero-desc"></p></div><button class="catalog-trigger" data-action="catalog" aria-haspopup="dialog">选择门类</button></div>
+      <div class="input-card"><div class="input-tools"><span id="case-kind"></span><button data-action="new" type="button">新起一盘</button><button data-action="example" type="button">载入示例</button></div><form id="inputs"></form></div>
+    </div>
+  </section>
+  <section id="chart-page" class="results sheet-page">
+    <div class="sheet-bar"><button id="return-chart" class="btn" data-action="chart-return">返回修改</button><div><button id="save-btn" class="btn" data-action="save">保存</button><button class="btn quiet" data-action="chart-tools" aria-haspopup="dialog">更多</button></div></div>
+    <h1 id="result-heading" tabindex="-1">盘面</h1><div id="result"></div>
+  </section>
+  <section id="archive-page" class="section-page"><h1 tabindex="-1">盘例</h1><div id="archive-content"></div></section>
+  <section id="knowledge-page" class="section-page"><h1 tabindex="-1">知识库</h1><div id="knowledge-content"></div></section>
+  <section id="unavailable-page" class="section-page missing-page"><h1 tabindex="-1">无法打开此页</h1><p id="missing-reason"></p><button class="btn primary" data-action="recover-route">返回起盘</button></section>
+</template>
+<dialog id="modal"><div class="dialog-head"><h2 id="modal-title"></h2><button class="icon-btn" data-action="dismiss" aria-label="关闭对话框"></button></div><div id="modal-content"></div></dialog>
+<div id="toast" role="status"></div>
+<noscript>请开启 JavaScript 以使用离线排盘功能。</noscript>
+<script src="vendor/lunar.js"></script>
+<script src="vendor/iztro.min.js"></script>
+<script src="spirits.js"></script>
+<script src="core.js"></script>
+<script src="vendor/metaphysics.js"></script>
+<script src="systems.js"></script>
+<script src="archive-tools.js"></script>
+<script src="bazi-stars.js"></script>
+<script src="knowledge.js"></script>
+<script src="ui.js"></script>
+</body></html>

@@ -1,0 +1,20 @@
+# Generated release packages; retain the documented checksum manifest.
+/dist/*
+!/dist/SHA256SUMS
+
+# Private reference materials and third-party reference application.
+/video/
+
+# Local dependencies and caches.
+node_modules/
+__pycache__/
+*.pyc
+
+# Local credentials and signing material.
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.pem
+*.key

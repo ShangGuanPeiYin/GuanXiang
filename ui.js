@@ -1,0 +1,1085 @@
+/* Offline client. Chart rules and calendar data live in core.js and systems.js. */
+(() => {
+  'use strict';
+  const $ = selector => document.querySelector(selector) || document.getElementById('route-pages').content.querySelector(selector);
+  const core = window.ShuCore;
+  const extras = window.ShuSystems;
+  const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const paths = {
+    six:'M3 5h18M3 9h7m4 0h7M3 13h18M3 17h7m4 0h7M3 21h18', bazi:'M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z',
+    flower:'M12 11c-7-6-2-12 1-5 5-7 9-1 2 6 9 0 7 7 0 4-1 8-8 7-5-1-7 4-10-3-2-4z',
+    compass:'M12 2l9 5v10l-9 5-9-5V7zM16 8l-2 6-6 2 2-6z', star:'m12 2 2.8 6.1 6.7 1-4.8 4.8 1.1 6.6-5.8-3.1-5.9 3.1 1.2-6.6-4.9-4.8 6.7-1z',
+    orbit:'M3 12c0-4 4-8 9-8s9 4 9 8-4 8-9 8-9-4-9-8zm3 6L18 6m-6 4 2 2-2 2-2-2z', wheel:'M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3M12 7a5 5 0 1 0 .1 0z',
+    grid:'M3 3h18v18H3zM3 9h18M3 15h18M9 3v18m6-18v18', house:'m2 11 10-8 10 8m-17-1v11h14V10m-9 11v-7h4v7', book:'M3 4h6l3 2 3-2h6v15h-6l-3 2-3-2H3zM12 6v15', calendar:'M3 6h18v15H3zM7 3v6m10-6v6M3 11h18',
+    panel:'M3 4h18v16H3zM8 4v16', archive:'M3 5h7l2 2h9v13H3z', settings:'M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-7 0v6', bookmark:'M6 3h12v18l-6-4-6 4z',
+    cast:'M4 7h16M4 12h6m4 0h6M4 17h16', chart:'M3 5h18v14H3zM7 10h10m-10 4h4m3 0h3',
+    west:'M20 12H4m6-6-6 6 6 6', arrow:'M3 12h18m-6-6 6 6-6 6', clock:'M12 3a9 9 0 1 0 .1 0zM12 7v6l4 2', x:'m5 5 14 14M19 5 5 19', menu:'M3 5h18M3 12h18M3 19h18',
+    save:'M5 4h14v17l-7-4-7 4z', trash:'M4 6h16M8 6V4h8v2M6 6l1 15h10l1-15M10 10v7m4-7v7', reset:'M4 10a8 8 0 1 1 1 8M4 4v6h6', chev:'m6 9 6 6 6-6', help:'M12 3a9 9 0 1 0 .1 0zM9 9c0-4 7-4 7 0 0 3-4 3-4 6m0 3v.1', copy:'M8 8h13v13H8zM16 8V3H3v13h5',
+    seal:'M3 4h18v16H3zM7 8h10m-10 4h4m3 0h3m-10 4h10'
+  };
+  const icon = key => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="'+(paths[key] || paths.grid)+'"/></svg>';
+  const set = (selector, html) => { $(selector).innerHTML = html; };
+  const titles = {
+    liuyao:['六爻纳甲','六爻排盘','京房纳甲','依六爻定卦，合看本变、六亲、世应与伏神。','six'],
+    meihua:['梅花易数','梅花易数','体用生克','由时数起卦，联看本卦、互卦、变卦与体用。','flower'],
+    bazi:['四柱八字','八字排盘','子平四柱','依节气排四柱，参看十神、藏干与大运。','bazi'],
+    ziwei:['紫微斗数','紫微斗数','十二宫垣','','star'],qimen:['奇门遁甲','奇门遁甲','九宫遁甲','','compass'],
+    liuren:['大六壬','大六壬','月将加时','','orbit'],xiaoliuren:['小六壬','小六壬','六宫推演','','wheel'],
+    xuankong:['玄空飞星','玄空飞星','九宫飞星','','grid'],bazhai:['八宅风水','八宅风水','八方宅盘','','house'],
+    taiyi:['太乙岁计','太乙岁计','太乙积年','','orbit'],jinkou:['金口诀','金口诀','四位起课','','compass'],
+    almanac:['历书择日','历书择日','干支历算','','calendar'],namegrid:['姓名五格','姓名五格','五格数理','','book']
+  };
+  const groupList = [['易占起卦',['liuyao','meihua','liuren','xiaoliuren','jinkou']],['命理推演',['bazi','ziwei','namegrid']],['时空与堪舆',['qimen','taiyi','xuankong','bazhai','almanac']]];
+  const levels = ['初','二','三','四','五','上'];
+  const lineTypes = {6:'老阴 · 动',7:'少阳 · 静',8:'少阴 · 静',9:'老阳 · 动'};
+  const dbKey = 'guanxiang.records.v1', prefKey = 'guanxiang.view.v1';
+  function read(key,fallback) {
+    try {const data=localStorage.getItem(key);return data ? JSON.parse(data) : fallback;} catch {return fallback;}
+  }
+  function write(key,value) {
+    try {localStorage.setItem(key,JSON.stringify(value));return true;} catch {notify('此环境无法写入本地存储，可复制盘例文本备份');return false;}
+  }
+  const nowBeijing = () => new Date(Date.now()+8*3600000).toISOString().slice(0,16);
+  const fresh = (key='liuyao') => {
+    const d={datetime:nowBeijing()};
+    if(key==='liuyao')Object.assign(d,{mode:'lines',lines:[8,6,8,9,6,7],name:'火地晋',moving:[2,4,5],layout:'video',coins:[],showSpirits:true,showHidden:true,allHidden:false});
+    if(key==='bazi')Object.assign(d,{gender:'male',dayBoundary:'midnight',flowYear:Number(nowBeijing().slice(0,4))});
+    if(key==='meihua')Object.assign(d,{method:'time',a:12,b:27,c:3,upper:'乾',lower:'兑',moving:1});
+    return d;
+  };
+  let id='liuyao', draft=fresh(), result=null, displayed=null, modalKind='', returnFocus=null;
+  const contexts=new Map();
+  let baziMonth=0, activePalace=-1;
+  const modeHelp={
+    liuyao:'点爻线切换阴阳，右侧「动」单独开关，也可用卦名或三钱起卦。从上爻向下读，动爻一行对照本卦与变卦。',bazi:'按年、月、日、时读四柱，日柱天干为日主。点选大运，再查看该步十年的流年。',ziwei:'十二宫环绕命盘资料。先定位命宫与身宫，再点一宫查看星曜与限运。',qimen:'先看阴阳遁、局数、值符与值使。九宫南上北下，点宫可展开星、门、神、天地盘干。',meihua:'本卦取体用，互卦取中间四爻，变卦按动爻翻转。',liuren:'先定位地盘与天盘，再依次看四课及初、中、末三传。',xiaoliuren:'从大安起数，按月、日、时或三次报数逐层定位最后落宫。',taiyi:'依所选岁界确定岁计，先读太乙所在宫，再对照主客算与将位。',jinkou:'先定地分，再由上至下对照人元、贵神、将神、地分。',xuankong:'先选时间飞星或宅命下卦，再按南上北下方位比较各宫星数。',bazhai:'宅盘从坐山取卦，命卦由出生资料推得，同一方位可比较两种大游年。',almanac:'检查日期和干支，再读建除、值神、宜忌与各时辰。',namegrid:'按所用字书输入每个字的笔画。三才取天、人格、地格五行。'
+  };
+  const keywords={liuyao:'周易 金钱卦 易经 纳甲 64卦 六十四卦 摇卦',bazi:'四柱 子平 命理 生日 出生 大运 流年',ziwei:'星盘 紫薇 十二宫 出生 大限 流年',qimen:'奇门 九宫 时家 值符 值使',meihua:'梅花 报数 体用',liuren:'六壬 三传 四课',xiaoliuren:'掌诀 报数',jinkou:'大六壬金口诀 四位',taiyi:'太乙神数',xuankong:'三元九运 风水 山星 向星 宅盘',bazhai:'风水 宅命 大游年',almanac:'通书 黄历 择日 宜忌',namegrid:'取名 姓名学 笔画 三才'};
+  let records=read(dbKey,[]);if (!Array.isArray(records)) records=[];
+  let prefs=read(prefKey,{large:false,compact:false});if (!prefs || typeof prefs!=='object') prefs={};
+  const catalog = () => Array.isArray(extras?.list) ? extras.list : [];
+  const definition = () => catalog().find(item => item.id===id);
+  const known = key => ['liuyao','bazi','meihua'].includes(key) || catalog().some(s=>s.id===key);
+  const hexes = () => core?.hexagrams || [];
+  const opts=(items,selected) => items.map(item => {
+    const [value,label]=Array.isArray(item)?item:[item,item];
+    return '<option value="'+escape(value)+'"'+(String(value)===String(selected)?' selected':'')+'>'+escape(label)+'</option>';
+  }).join('');
+  const selectField=(key,label,items,value) => '<div class="field"><label for="f-'+key+'">'+escape(label)+'</label><select id="f-'+key+'" data-key="'+key+'">'+opts(items,value)+'</select></div>';
+  const inputField=(key,label,type,value,extra='') => '<div class="field"><label for="f-'+key+'">'+escape(label)+'</label><input id="f-'+key+'" data-key="'+key+'" type="'+type+'" value="'+escape(value)+'" '+extra+' required></div>';
+  const toggle=(key,label,checked) => '<div class="switch-row"><label for="s-'+key+'">'+label+'</label><span class="switch"><input id="s-'+key+'" data-key="'+key+'" type="checkbox" '+(checked?'checked':'')+'><i></i></span></div>';
+  function notify(message){const toast=$('#toast');toast.textContent=message;toast.classList.add('show');clearTimeout(notify.timer);notify.timer=setTimeout(()=>toast.classList.remove('show'),2400);}
+  function brandAndIcons(){
+    set('.brandmark',icon('six'));set('.catalog-trigger',icon('grid')+'选择门类 '+icon('chev'));set('#settings-btn',icon('settings'));set('button[data-action="dismiss"]',icon('x'));
+  }
+  function caseStatus(){
+    const c=contexts.get(id)||{kind:'new'};
+    $('#case-kind').textContent={example:'示例参数',new:'起盘参数',draft:'当前草稿',saved:'档案参数'}[c.kind]||'起盘参数';
+    $('#save-btn').innerHTML=icon('save')+(c.record?'保存修改':'保存');
+  }
+  function edited(){const c=contexts.get(id);contexts.set(id,{kind:'draft',record:c?.record,title:c?.record?'从「'+c.record.title+'」修改':undefined});caseStatus();}
+  let knowledgeState=null;
+  function openKnowledge(){
+    const scopes=[['all','全部门类'],...groupList.flatMap(g=>g[1]).map(k=>[k,titles[k][0]]),['common','通用历法']];
+    const selected=history.state?.knowledgeScope||'all';knowledgeState={initial:'all',scope:selected};
+    set('#knowledge-content','<div class="knowledge-controls"><div class="field"><label for="knowledge-query">搜索术语、别名或释义</label><input id="knowledge-query" type="search" placeholder="例如：日主、旬空、世应" autocomplete="off"></div><div class="field"><label for="knowledge-scope">知识分类</label><select id="knowledge-scope">'+opts(scopes,selected)+'</select></div></div><div class="knowledge-info"><small id="knowledge-count" aria-live="polite"></small><button class="text-btn" data-action="knowledge-clear">清除条件</button></div><div id="knowledge-results"></div>');
+    $('#knowledge-query').value=history.state?.knowledgeQuery||'';knowledgeResults();
+  }
+  function knowledgeResults(){
+    const lib=window.GuanxiangKnowledge,term=$('#knowledge-query').value.trim(),scope=$('#knowledge-scope').value;
+    knowledgeState.scope=scope;viewState({knowledgeScope:scope,knowledgeQuery:term});
+    const rows=lib.search(term,scope);
+    const native=!!window.GuanxiangAndroid||/Electron\//i.test(navigator.userAgent);
+    $('#knowledge-count').textContent=rows.length+' 个词条'+(!['all','common'].includes(scope)?' · 含通用术语':'');
+    set('#knowledge-results',rows.map(e=>{
+      const category=e.method==='common'?'通用':titles[e.method]?.[0]||e.method;
+      const sources=e.sources.map(s=>{
+        const label=escape(s.label),url=escape(s.url);
+        return '<div class="knowledge-source"><span>'+label+'</span>'+(native?'':'<a href="'+url+'" target="_blank" rel="noopener noreferrer">另页查看</a>')+'<button class="text-btn" data-copy-source="'+url+'">复制网址</button></div>';
+      }).join('');
+      const lookup=e.table?table(e.table.columns,e.table.rows):'';
+      return '<details class="knowledge-entry"><summary><strong>'+escape(e.term)+'</strong><small>'+escape(category)+'</small></summary><p>'+escape(e.body)+'</p>'+(e.aliases?.length?'<p class="hint">别称　'+escape(e.aliases.join('、'))+'</p>':'')+'<p><b>盘内用法</b> '+escape(e.example)+'</p><p><b>适用口径</b> '+escape(e.scope)+'</p>'+lookup+'<div class="source-list"><b>资料出处</b>'+sources+'</div></details>';
+    }).join('')||'<div class="empty"><p>当前范围没有匹配的术语。</p></div>');
+  }
+  async function copySource(url){
+    try{
+      if(!navigator.clipboard?.writeText)throw Error();
+      await navigator.clipboard.writeText(url);notify('来源网址已复制');
+    }catch{
+      let field=$('#knowledge-source-copy');
+      if(!field){field=document.createElement('textarea');field.id='knowledge-source-copy';field.readOnly=true;field.setAttribute('aria-label','选中的来源网址');$('#knowledge-results').before(field);}
+      field.value=url;field.focus();field.select();
+      if(document.execCommand('copy'))notify('来源网址已复制');else notify('网址已选中，可使用系统复制');
+    }
+  }
+  function directory(term=''){
+    const query=term.trim().toLowerCase(), groups=[...groupList],all=[...new Set(['liuyao','bazi','meihua',...catalog().map(x=>x.id)])];
+    const remainder=all.filter(k=>!groups.some(g=>g[1].includes(k)));if(remainder.length)groups.push(['其他门类',remainder]);
+    let count=0;
+    const html=groups.map(([label,keys])=>{
+      const matches=keys.filter(k=>known(k)&&[label,k,...(titles[k]||[]),keywords[k],catalog().find(x=>x.id===k)?.description].join(' ').toLowerCase().includes(query));count+=matches.length;
+      if(!matches.length)return '';
+      return '<section class="method-group"><h3>'+escape(label)+'</h3><div class="method-list">'+matches.map(k=>'<button data-pick="'+escape(k)+'" class="method-card '+(k===id?'here':'')+'"><i>'+icon(titles[k]?.[4])+'</i><span><strong>'+escape(titles[k]?.[0]||k)+'</strong><small>'+escape(titles[k]?.[2]||'排盘')+'</small></span></button>').join('')+'</div></section>';
+    }).join('');
+    set('#method-results',html || '<p class="empty">没有匹配门类，可试试“出生”“风水”或“六爻”。</p>');$('#method-count').textContent=count+' 个门类';
+  }
+  function openDirectory(){
+    dialog('catalog','选择排盘门类','<div class="method-search"><label for="method-search">搜索名称或用途</label><input id="method-search" type="search" placeholder="试试：六爻、出生、风水" autocomplete="off"><small id="method-count"></small></div><div id="method-results"></div>');
+    directory();if(!matchMedia('(max-width:790px)').matches)$('#method-search').focus();
+  }
+  function nav(){
+    const button=key=>'<button class="nav-btn '+(id===key?'selected':'')+'" data-method="'+escape(key)+'" '+(id===key?'aria-current="page"':'')+'>'+icon(titles[key]?.[4])+escape(titles[key]?.[0] || catalog().find(x=>x.id===key)?.name)+'</button>';
+    let html=groupList.map(([label,keys]) => '<h2>'+label+'</h2>'+keys.filter(known).map(button).join('')).join('');
+    const other=catalog().map(x=>x.id).filter(key=>!groupList.some(g=>g[1].includes(key)));if(other.length)html+='<h2>其他门类</h2>'+other.map(button).join('');
+    set('#nav',html);
+  }
+  function activate(key,restore){
+    baziMonth=Number(history.state?.baziMonth)||0;activePalace=-1;
+    id=key;draft=restore;document.body.dataset.currentMethod=id;
+    const sys=definition(); for(const f of sys?.fields || []) if(draft[f.key]===undefined) draft[f.key]=f.default ?? f.options?.[0]?.value ?? '';
+    const t=titles[key] || [sys.name,sys.name,'术数排盘',sys.description,'grid'];$('#heading').textContent=t[0]+'起盘';$('#result-heading').textContent=t[0]+'盘面';
+    $('#hero-desc').textContent=t[3] || sys?.description || '';
+    document.title=t[0]+(route.page==='chart'?'盘面':'起盘')+' · 观象';if(route.page==='cast'){nav();form();}calculate();caseStatus();
+  }
+  const timeRange=()=>['liuyao','meihua','bazi'].includes(id)?[1900,2100]:[1901,2099];
+  function solarToLunar(){
+    const [ymd,hm]=draft.datetime.split('T'),[y,m,d]=ymd.split('-').map(Number),[h,min]=hm.split(':').map(Number);
+    const l=window.Solar.fromYmdHms(y,m,d,h,min,0).getLunar();
+    Object.assign(draft,{ly:l.getYear(),lm:Math.abs(l.getMonth()),ld:l.getDay(),birthLeap:l.getMonth()<0,lhm:hm});
+  }
+  function lunarToSolar(){
+    const y=Number(draft.ly),m=Number(draft.lm)*(draft.birthLeap?-1:1),day=Number(draft.ld);
+    if(!Number.isInteger(y)||y<1899||y>2100||!Number.isInteger(day)||day<1||day>30||!/^\d\d:\d\d$/.test(draft.lhm)) throw Error('请填写有效的农历年月日及出生时分。');
+    let solar;
+    try{
+      const [h,min]=draft.lhm.split(':').map(Number);
+      solar=window.Lunar.fromYmdHms(y,m,day,h,min,0).getSolar();
+      const check=solar.getLunar();
+      if(check.getYear()!==y||check.getMonth()!==m||check.getDay()!==day)throw Error();
+    }catch{throw Error('该农历日期不存在，请核对闰月及本月天数。');}
+    return solar.toYmd()+'T'+draft.lhm;
+  }
+  const categories=['未分类','事务','学业','工作','人际','出行','其他'];
+  const verdicts=['待验证','部分符合','符合','不符合','暂无法判断'];
+  const metaField=(v,key,label,max=180,long=false)=>'<div class="field"><label for="meta-'+key+'">'+label+'</label>'+(long?'<textarea id="meta-'+key+'" maxlength="'+max+'" rows="3">'+escape(v[key] || '')+'</textarea>':'<input id="meta-'+key+'" maxlength="'+max+'" value="'+escape(v[key] || '')+'">')+'</div>';
+  function metaForm(v){
+    return metaField(v,'question','所问事项')+'<div class="two-fields"><div class="field"><label for="meta-category">占问分类</label><select id="meta-category">'+opts(categories,v.category || '未分类')+'</select></div><div class="field"><label for="meta-verificationStatus">验证状态</label><select id="meta-verificationStatus">'+opts(verdicts,v.verificationStatus||'待验证')+'</select></div></div>'+
+      '<details class="art-note"><summary>补充来源、解读与验证</summary>'+metaField(v,'source','盘例来源')+metaField(v,'tag','标签')+metaField(v,'interpretation','我的解读',4000,true)+metaField(v,'otherViews','其他解法',4000,true)+metaField(v,'verification','验证反馈',4000,true)+'</details>';
+  }
+  function fromMetaForm(){
+    const output={};for(const k of ['question','category','source','tag','interpretation','otherViews','verificationStatus','verification'])output[k]=$('#meta-'+k)?.value.trim() || '';return output;
+  }
+  function caseReading(v){
+    if(!v)return '';
+    const rows=[['占问分类',v.category],['来源',v.source],['标签',v.tag],['我的解读',v.interpretation],['其他解法',v.otherViews],['验证状态',v.verificationStatus],['验证反馈',v.verification],['备注',v.note]].filter(([,x])=>x);
+    return rows.length?sect('解读与验证',table(['项目','记录'],rows)):'';
+  }
+  function form(){
+    const natal=['bazi','ziwei'].includes(id),[minYear,maxYear]=timeRange();
+    let html=natal?selectField('birthCalendar','出生日期历法',[['solar','公历'],['lunar','农历']],draft.birthCalendar || 'solar'):'';
+    if(natal && draft.birthCalendar==='lunar'){
+      html+=inputField('ly','农历年','number',draft.ly,'min="1899" max="2100" step="1"')+'<div class="two-fields">'+selectField('lm','农历月',Array.from({length:12},(_,i)=>[i+1,(i+1)+'月']),draft.lm)+inputField('ld','农历日','number',draft.ld,'min="1" max="30" step="1"')+'</div>'+toggle('birthLeap','闰月',draft.birthLeap)+inputField('lhm','出生时分（北京时间）','time',draft.lhm);
+    }else if(id!=='namegrid')html+=inputField('datetime',natal?'出生时间（北京时间）':'起盘时间（北京时间）','datetime-local',draft.datetime,'min="'+minYear+'-01-01T00:00" max="'+maxYear+'-12-31T23:59"');
+    if(id==='liuyao'){
+      html='<div class="six-time-field">'+inputField('datetime','占时 · 北京时间','datetime-local',draft.datetime,'min="'+minYear+'-01-01T00:00" max="'+maxYear+'-12-31T23:59"')+'</div>';
+      html+='<span class="six-sr">起卦方式</span><div class="seg">'+[['lines','指定起卦'],['name','卦名起卦'],['coins','三钱起卦']].map(([key,v])=>'<button type="button" data-mode="'+key+'" aria-pressed="'+(draft.mode===key)+'" class="'+(draft.mode===key?'on':'')+'">'+v+'</button>').join('')+'</div>';
+      if(draft.mode==='name'){
+        const choices=hexes().map(h=>[h.name,String(h.number).padStart(2,'0')+'　'+h.name]);
+        html+=selectField('name','本卦 · 起卦所得',[['','请选择本卦'],...choices],draft.name);
+        const projected=deriveChanged(); if(projected)html+=selectField('targetName','变卦 · 动爻变化后',choices,projected.name);
+        html+='<span class="field-label">动爻</span><div class="chips">'+levels.map((v,i)=>'<button type="button" class="chip '+(draft.moving.includes(i+1)?'on':'')+'" data-moving="'+(i+1)+'" aria-pressed="'+draft.moving.includes(i+1)+'">'+v+'</button>').join('')+'</div>';
+      }else if(draft.mode==='lines'){
+        html+='<p class="hint editor-caption">点爻线切换阴阳，点右侧“动”单独切换动静。</p><div class="line-editor">'+[5,4,3,2,1,0].map(i=>{
+          const v=draft.lines[i],isYang=v%2===1,move=[6,9].includes(v);
+          return '<div class="cast-row"><b>'+levels[i]+'爻</b><button type="button" data-polarity="'+i+'" aria-label="'+levels[i]+'爻，当前'+(isYang?'阳':'阴')+'，点击切换阴阳"><span>'+line(isYang,move,true)+'</span><small>'+(isYang?'阳':'阴')+'</small></button><button type="button" class="motion '+(move?'on':'')+'" data-motion="'+i+'" aria-label="'+levels[i]+'爻动静" aria-pressed="'+move+'">动</button></div>';
+        }).join('')+'</div>';
+      }else{
+        html+='<div class="coins" aria-hidden="true">'+(draft.lastCoins || ['钱','钱','钱']).map(v=>'<span class="coin">'+escape(v)+'</span>').join('')+'</div><p class="hint" id="coin-progress">自初爻向上录入 · 已摇 '+draft.coins.length+' / 6 爻</p><div class="dialog-actions"><button type="button" class="btn" data-action="coin" '+(draft.coins.length>=6?'disabled':'')+'>摇一爻</button><button type="button" class="btn" data-action="coin-all">摇满六爻</button><button type="button" class="btn" data-action="coin-reset">清空</button></div><div class="mode-note">'+draft.coins.map((v,i)=>levels[i]+' '+v).join('　')+'</div>';
+      }
+      const existing=$('#inputs details.six-options');
+      const expanded=existing?.dataset.token===route.token ? existing.open : history.state?.sixOptions===true;
+      html+='<details class="six-options" data-token="'+escape(route.token)+'"'+(expanded?' open':'')+'><summary>盘式、伏藏、用神与神煞</summary>'+selectField('focusRelation','用神 · 标出所关注的六亲',[['','暂不标记'],...['父母','兄弟','子孙','妻财','官鬼']],draft.focusRelation||'');
+      html+='<div class="subsec"><div class="section-header">'+icon('settings')+'<h3>盘面显示</h3></div>'+'<div class="spirit-controls">'+toggle('showSpirits','显示神煞',draft.showSpirits)+'<button class="text-btn" type="button" data-action="spirits">管理</button></div>'+selectField('layout','本变盘式',[['video','紧凑对盘'],['mirror','镜像对盘']],draft.layout || 'mirror')+toggle('showHidden','显示伏神',draft.showHidden!==false)+(draft.showHidden!==false?toggle('allHidden','显示全部伏藏爻',draft.allHidden):'')+'</div></details>';
+    }else if(id==='bazi'){
+      html+=selectField('gender','排运性别',[['male','男'],['female','女']],draft.gender)+selectField('dayBoundary','换日规则',[['midnight','零时换日'],['zi','晚子时（23 时）换日']],draft.dayBoundary)+inputField('flowYear','查看流年（立春年）','number',draft.flowYear || Number(draft.datetime.slice(0,4)) || new Date().getFullYear(),'min="1900" max="2100" step="1"');
+    }else if(id==='meihua'){
+      html+=selectField('method','起卦方式',[['time','农历年月日时'],['numbers','两数起卦'],['three','三数起卦'],['trigrams','指定上下卦与动爻']],draft.method);
+      if(['numbers','three'].includes(draft.method))html+='<div class="two-fields">'+inputField('a','上卦报数','number',draft.a,'min="1" max="99999999" step="1"')+inputField('b','下卦报数','number',draft.b,'min="1" max="99999999" step="1"')+'</div>';
+      if(draft.method==='three')html+=inputField('c','动爻报数','number',draft.c ?? 3,'min="1" max="99999999" step="1"');
+      if(draft.method==='trigrams'){
+        const choices=[...'乾兑离震巽坎艮坤'];
+        html+=selectField('upper','上卦',choices,draft.upper||'乾')+selectField('lower','下卦',choices,draft.lower||'兑')+selectField('moving','动爻',levels.map((s,i)=>[i+1,s+'爻']),draft.moving||1);
+      }
+    }else{
+      html+=(definition()?.fields || []).filter(f=>{
+        if(id==='xiaoliuren' && f.key.startsWith('num'))return draft.method==='三数起课';
+        if(id==='xuankong' && ['housePeriod','houseSitting','overlay'].includes(f.key))return draft.period==='宅命下卦';
+        if(id==='ziwei'&&f.key==='targetYear')return draft.limit==='大限流年叠盘';return true;
+      }).map(f=>f.type==='select'?selectField(f.key,f.label,(f.options||[]).map(o=>typeof o==='object'?[o.value,o.label]:o),draft[f.key]):inputField(f.key,f.label,f.type==='number'?'number':'text',draft[f.key],(f.min!==undefined?' min="'+Number(f.min)+'"':'')+(f.max!==undefined?' max="'+Number(f.max)+'"':''))).join('');
+    }
+    if(id==='liuyao') {
+      html+='<details class="art-note case-fields" '+(draft.question?'open':'')+'><summary>占问事项与分类</summary><div class="field"><label for="f-question">所问事项</label><input id="f-question" data-key="question" maxlength="180" value="'+escape(draft.question || '')+'"></div>'+selectField('category','占问类型',categories,draft.category || '未分类')+'</details>';
+    }
+    set('#inputs',html+'<div class="form-actions"><button class="btn primary" type="submit">'+icon('cast')+(id==='liuyao'?'立即起卦':'生成并查看盘面')+'</button></div><div id="form-error" class="form-error" role="status"></div>');
+    positionCastButton();
+  }
+  function positionCastButton(){
+    const editor=$('#inputs .line-editor'),actions=$('#inputs .form-actions');
+    if(editor&&actions)editor.after(actions);
+  }
+  function deriveChanged(){
+    const hex=hexes().find(h=>h.name===draft.name);if(!hex)return null;
+    return hexes().find(h=>h.bits.every((bit,i)=>Number(bit)===(Number(hex.bits[i]) ^ Number(draft.moving.includes(i+1)))));
+  }
+  const clone = value=>JSON.parse(JSON.stringify(value));
+  function calculate(commit=false){
+    const errorBox=$('#form-error');
+    if(route.page==='cast'&&!commit){stashDraft();result=null;displayed=null;if(errorBox)errorBox.textContent='';return false;}
+    try{
+      if(['bazi','ziwei'].includes(id)&&draft.birthCalendar==='lunar')draft.datetime=lunarToSolar();
+      if(!draft.datetime || !/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(draft.datetime))throw Error('请填写完整的北京时间。');
+      const [minYear,maxYear]=timeRange();if(draft.datetime<minYear+'-01-01T00:00' || draft.datetime>maxYear+'-12-31T23:59')throw Error('请使用 '+minYear+' 年至 '+maxYear+' 年之间的日期。');
+      if(id==='liuyao'){
+        if(draft.mode==='coins' && draft.coins.length!==6)throw Error('摇满六爻后即可生成盘面。');
+        const input={spiritConfig:draft.spiritConfig,focusRelation:draft.focusRelation||'',datetime:draft.datetime,showSpirits:draft.showSpirits,hidden:draft.showHidden===false?'none':draft.allHidden?'all':'missing'};
+        if(draft.mode==='name'&&!draft.name)throw Error('请先选择本卦，或改用逐爻指定、三钱起卦。');
+        if(draft.mode==='name'){input.name=draft.name;input.moving=draft.moving;}else input.lines=draft.mode==='coins'?draft.coins:draft.lines;
+        result=core.liuyao(input);
+      }else if(id==='bazi')result=core.bazi(draft);
+      else if(id==='meihua')result=core.meihua({...draft,a:Number(draft.a),b:Number(draft.b),c:Number(draft.c??3),moving:Number(draft.moving||1)});
+      else result=extras.calculate(id,draft);
+      displayed=clone(draft);$('#save-btn').disabled=false;if(errorBox)errorBox.textContent='';if(route.page==='chart')renderResult();return true;
+    }catch(e){result=null;displayed=null;$('#save-btn').disabled=true;const msg=e?.message || '请检查输入';if(errorBox)errorBox.textContent=msg;if(route.page==='chart')set('#result','<p class="empty">'+escape(msg)+'</p>');return false;}
+  }
+  const sect=(label,html)=>'<section class="result-section"><h3>'+escape(label)+'</h3>'+html+'</section>';
+  const line=(yang,moving=false,decorative=false)=>'<span class="yao '+(moving?'moving':'')+'" '+(decorative?'aria-hidden="true"':'role="img" aria-label="'+(yang?'阳爻':'阴爻')+'"')+'><i></i>'+(yang?'':'<i></i>')+'</span>';
+  const symbol=h=>'<span class="hex-lines" aria-hidden="true">'+h.bits.map(v=>line(Number(v)===1,false,true)).join('')+'</span>';
+  const hexId=(h,label)=>'<div class="hex-id">'+symbol(h)+'<div><small>'+escape(label)+'</small><h3>'+escape(h.name)+'</h3><p>'+escape(h.palace)+'宫 · '+escape(h.stage)+'</p></div></div>';
+  const table=(headers,rows)=>'<div class="table-wrap" role="region" aria-label="数据表" tabindex="0"><table class="data-table">'+(headers.length?'<thead><tr>'+headers.map(n=>'<th scope="col">'+escape(n)+'</th>').join('')+'</tr></thead>':'')+'<tbody>'+rows.map(row=>'<tr>'+row.map((v,i)=>i===0?'<th scope="row">'+escape(v)+'</th>':'<td>'+escape(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+  const pills=arr=>'<div class="pill-row">'+arr.map(x=>'<span class="pill"><b>'+escape(x.label ?? x.name)+'</b>'+escape(x.value)+'</span>').join('')+'</div>';
+  const values=arr=>'<div class="values">'+arr.map(x=>'<div><small>'+escape(x.label)+'</small><strong>'+escape(x.value)+'</strong></div>').join('')+'</div>';
+  const role=v=>v?'<span class="role '+(v==='应'?'response':'')+'">'+escape(v)+'</span>':'';
+  const detail=rows=>'<details class="art-note"><summary>排盘规则与适用范围</summary>'+rows.filter(Boolean).map(v=>'<p class="note">'+escape(v)+'</p>').join('')+'</details>';
+  function baziBoard(r){
+    const sel=r.selected,pro=draft.baziView==='flow',c=r.calendar;
+    const cols=pro?[sel.column,sel.periodColumn,...r.columns]:r.columns;
+    const heads=pro?['流年','大运','年柱','月柱','日柱','时柱']:['年柱','月柱','日柱','时柱'];
+    const hits=window.BaziStars.evaluate({pillars:c.pillars,columns:cols.map(x=>x?.pillar||null)});
+    const status={beforeBirth:'出生前',preLuck:'未交首运',afterTable:'超出八运'}[sel.status]||'';
+    const palette=element=>({木:'wood',火:'fire',土:'earth',金:'metal',水:'water'}[element]||'');
+    const cellClass=i=>heads[i]==='日柱'?'day-master':(pro&&i<2?'overlay-col':'');
+    const band=(label,fn)=>'<tr><th scope="row">'+label+'</th>'+cols.map((x,i)=>'<td class="'+cellClass(i)+'">'+(x?fn(x,i):'—')+'</td>').join('')+'</tr>';
+    const glyph=(x,idx)=>'<b class="stem '+palette(x.element[idx])+'">'+escape(idx?x.branch:x.stem)+'</b>';
+    const showFine=history.state?.baziFine===true;
+    let html='<div class="birth-dates"><span>公历 <b>'+escape(displayed.datetime.replace('T',' '))+'</b> 北京时间</span><span>农历 <b>'+escape(c.lunarText)+'</b></span></div>';
+    html+='<div class="bazi-switch" aria-label="八字读盘方式">'+[['natal','四柱命盘'],['flow','岁运合参']].map(([key,v])=>'<button data-bazi-view="'+key+'" aria-pressed="'+((key==='flow')===pro)+'">'+v+'</button>').join('')+'</div>';
+    if(pro)html+='<p class="bazi-selection">'+escape(sel.year)+' '+escape(sel.column.pillar)+'年 · '+(sel.periodColumn?escape(sel.periodColumn.pillar)+'大运':status)+'</p>';
+    html+='<div class="bazi-scroll"><table class="pillar-board bazi-paper '+(pro?'professional':'natal')+'" aria-label="'+(pro?'流年、大运及本命四柱':'本命四柱')+'"><colgroup><col class="row-label-col">'+cols.map(()=>'<col>').join('')+'</colgroup><thead><tr><th scope="col">柱位</th>'+heads.map((v,i)=>'<th scope="col" class="'+cellClass(i)+'">'+v+'</th>').join('')+'</tr></thead><tbody>';
+    html+=band('主星',x=>escape(x.stemGod))+band('天干',x=>glyph(x,0))+band('地支',x=>glyph(x,1))+band('藏干',x=>x.hidden.map(h=>'<span class="hidden-stem">'+escape(h.stem)+'</span>').join(''));
+    html+='</tbody><tbody id="bazi-fine"'+(showFine?'':' hidden')+'>';
+    html+=band('副星',x=>x.hidden.map(h=>'<span class="hidden-stem">'+escape(h.god)+'</span>').join(''))+band('星运',x=>escape(x.stage))+band('自坐',x=>escape(x.selfStage))+band('空亡',x=>escape(x.voidBranches))+band('纳音',x=>escape(x.nayin));
+    html+=band('神煞',(_,i)=>hits[i].length?hits[i].map(h=>'<span class="pillar-star">'+escape(h.name)+'</span>').join(''):'<span aria-label="本组无命中">—</span>')+'</tbody></table></div>';
+    html+='<button type="button" class="column-details" data-action="bazi-details" aria-controls="bazi-fine" aria-expanded="'+showFine+'">'+(showFine?'收起':'展开')+'柱内细目 <small>副星、星运、自坐等</small></button>';
+    if(pro){
+      const period=r.luck[sel.periodIndex],years=period?.years||[{year:sel.year,pillar:sel.column.pillar,age:sel.age,smallPillar:sel.smallPillar}];
+      const month=r.flow.monthRows[baziMonth]||r.flow.monthRows[0];
+      const choose=(key,label,options)=>'<div class="flow-choice"><label for="bazi-'+key+'">'+label+'</label><select id="bazi-'+key+'">'+options+'</select></div>';
+      const option=(value,label,selected,disabled=false)=>'<option value="'+escape(value)+'"'+(selected?' selected':'')+(disabled?' disabled':'')+'>'+escape(label)+'</option>';
+      const periods=(period?'':option('',status,true,true))+r.luck.map((x,i)=>option(i,x.pillar+' · '+x.year+'–'+x.endYear+' · '+x.age+'–'+x.endAge+'岁',i===sel.periodIndex,x.year>2100||x.endYear<1900)).join('');
+      const annual=years.map(y=>option(y.year,y.year+' '+y.pillar+(y.smallPillar?' · 小运'+y.smallPillar:'')+(y.age!=null?' · '+y.age+'岁':''),y.year===sel.year,y.year<1900||y.year>2100)).join('');
+      const monthly=r.flow.monthRows.map((m,i)=>option(i,'第'+m.month+'节月 · '+m.term+' '+m.pillar,m===month)).join('');
+      const printed=(period?period.pillar+'大运 '+period.year+'–'+period.endYear:status)+' · '+sel.year+' '+sel.column.pillar+'年'+(sel.smallPillar?' · 小运'+sel.smallPillar:'');
+      html+=sect('岁运选读','<p class="print-selection">'+escape(printed)+'</p><div class="flow-choices">'+choose('period','大运',periods)+choose('year','流年 · 小运',annual)+choose('month','节月',monthly)+'</div><p class="month-detail"><b>'+escape(month.term)+' · '+escape(month.pillar)+' · '+escape(month.stemGod)+'</b><span>'+escape(month.starts)+' 至 '+escape(month.ends)+'（北京时间）</span></p>');
+    }
+    html+='<details class="art-note"><summary>起运、交运与岁界</summary><p>'+escape(r.direction)+'，出生后 '+escape(r.startAge)+' 起运。首次交运 '+escape(r.luckStart)+'（北京时间）。</p>'+(pro?'<p>'+escape(sel.boundaryNote)+'</p><p>流年从立春起算；小运从时柱依大运方向按虚岁进退。查看其他年份可返回修改流年。</p>':'')+'</details>';
+    html+='<details class="art-note natal-rules"><summary>柱内取法与四项神煞依据</summary><p>主星取日干对柱干的十神，副星与同列藏干顺序对应。星运从日干查本柱地支，自坐从该柱天干查自身地支。神煞本版列天乙贵人、驿马、将星、华盖；破折号表示本组无命中。</p>'+hits.map((entries,i)=>entries.map(h=>'<p><b>'+heads[i]+' · '+escape(h.name)+'</b> '+escape(h.sources.map(s=>s.label+s.input+'查'+s.target).join('、'))+'。'+escape(h.source)+'</p>').join('')).join('')+'</details>';
+    html+='<details class="art-note"><summary>五行数量、胎元与命身宫</summary>'+pills(Object.entries(r.elementCounts).map(([label,value])=>({label,value})))+pills([{label:'胎元',value:r.taiyuan},{label:'命宫',value:r.minggong},{label:'身宫',value:r.shengong}])+'</details>';
+    return html+detail(['以节气划分年柱与月柱，东八区民用钟时。当前'+(displayed.dayBoundary==='zi'?'晚子时换日。':'零时换日。')+'本软件未作真太阳时修正。',r.note]);
+  }
+  function changeBaziSelection(control){
+    const idx=Number(control.value);
+    if(control.id==='bazi-month'){
+      if(!Number.isInteger(idx)||!result.flow.monthRows[idx])return;
+      baziMonth=idx;viewState({baziMonth});renderResult();
+    }else{
+      const period=control.id==='bazi-period'?result.luck[idx]:null;
+      const year=period?(idx===result.selected.periodIndex?result.selected.year:Math.max(1900,period.year)):idx;
+      if(!Number.isInteger(year)||year<1900||year>2100)return;
+      draft.flowYear=year;edited();recalc();
+    }
+    byId(control.id)?.focus({preventScroll:true});
+  }
+  function sixSheet(r,question){
+    const c=r.calendar,video=displayed.layout==='video',moving=r.rows.filter(row=>row.moving);
+    const pair=moving.length>0,full=displayed.allHidden&&displayed.showHidden!==false;
+    const relations=new Set(r.rows.map(row=>row.relation));
+    const fuColumn=video&&r.rows.some(row=>row.hidden);
+    const marks=v=>[v.isFocus?'用':null,v.isVoid?'空':null,v.isMonthBreak?'破':null].filter(Boolean).map(m=>'<span class="yao-mark">'+m+'</span>').join('');
+    const kin=v=>'<span class="kin-name">'+escape(v.relation)+'</span><span class="kin-branch">'+escape(v.stem+v.branch+v.element)+'</span>'+marks(v);
+    const hidden=v=>{
+      if(!v)return '';
+      const missing=!relations.has(v.relation);
+      return '<span class="hidden-line" data-hidden-type="'+(missing?'missing':'reference')+'"><span class="fu-kind" aria-hidden="true">'+(missing?'伏':'参')+'</span><span class="six-sr">'+(missing?'伏神':'本宫参照')+'</span><span>'+escape(v.relation)+'</span><span class="fu-branch">'+escape(v.stem+v.branch+v.element)+'</span>'+marks(v)+'</span>';
+    };
+    const glyph=(x,after)=>{
+      const v=after?x.changed:x,meaning=levels[x.position-1]+'爻，'+(v.yang?'阳':'阴')+(x.moving?'动':'静')+(v.role?'，'+v.role:'');
+      const drawing=line(v.yang,x.moving,!after)+'<span class="line-role">'+role(v.role)+'</span>';
+      return '<td class="drawing">'+(after?'<span class="after-line">'+drawing+'</span>':'<button data-line-edit="'+(x.position-1)+'" class="chart-line" aria-label="编辑'+meaning+'">'+drawing+'</button>')+'</td>';
+    };
+    const rows=[...r.rows].reverse().map(x=>{
+      const f=hidden(x.hidden),base='<td class="kin-cell">'+kin(x)+(video?'':f)+'</td>'+glyph(x,false);
+      const changed='<td class="kin-cell">'+kin(x.changed)+'</td>';
+      const symbol=x.moving?'<b aria-hidden="true">'+(x.yang?'○':'×')+'</b>':'';
+      const motion='<td class="line-state">'+symbol+'<span class="six-sr">'+(x.moving?(x.yang?'老阳变阴':'老阴变阳'):'静爻')+'</span></td>';
+      return '<tr class="'+(x.moving?'mov':'')+'" data-position="'+x.position+'"><th scope="row"><strong>'+levels[x.position-1]+'爻</strong><small>'+escape(x.spirit)+'</small></th>'+(fuColumn?'<td class="fu-column">'+f+'</td>':'')+base+(pair?motion+(video?changed+glyph(x,true):glyph(x,true)+changed):'')+'</tr>';
+    }).join('');
+    const title=(hex,side)=>'<th colspan="2" scope="colgroup" data-hex="'+side+'"><small>'+(side==='base'?'本卦':'变卦')+'</small><strong class="hex-name">'+escape(hex.name)+'</strong><span class="hex-palace">'+escape(hex.palace)+'宫 · '+escape(hex.stage)+'</span></th>';
+    const cols=(...names)=>'<colgroup>'+names.map(n=>'<col class="'+n+'-col">').join('')+'</colgroup>';
+    const groups=cols('pos')+(fuColumn?cols('fu'):'')+cols('kin','glyph')+(pair?cols('move')+(video?cols('kin','glyph'):cols('glyph','kin')):'');
+    const date=displayed.datetime.replace('T',' '),labels=['年','月','日','时'],keys=['year','month','day','hour'];
+    const pillars=c.pillars.map((v,i)=>'<span data-pillar="'+keys[i]+'">'+labels[i]+' <strong>'+escape(v)+'</strong></span>').join('');
+    let html='<div class="sheet-time"><span>公历 <time datetime="'+escape(displayed.datetime)+'+08:00">'+escape(date)+'</time> 北京时间</span><span class="sheet-lunar">农历 <strong>'+escape(c.lunarText)+'</strong></span></div><div class="sheet-pillars">'+pillars+'<span data-void>旬空 <strong>'+escape(c.voidBranches)+'</strong></span></div>';
+    html+='<div class="six-season">月建 <b>'+escape(c.monthBuild)+'</b>　月破 <b>'+escape(c.monthBreak)+'</b></div>';
+    if(question){
+      html+=question.length>22?'<details class="six-question"><summary><b>所问</b> '+escape(question.slice(0,17))+'… <span>展开</span></summary><p>'+escape(question)+'</p></details>':'<p class="six-question"><b>所问</b> '+escape(question)+'</p>';
+    }
+    if(!pair||route.undoToken)html+='<div class="six-caption">'+(!pair?'<span class="six-status">静卦</span>':'')+(route.undoToken?'<button class="text-btn" data-action="undo-line">撤回改爻</button>':'')+'</div>';
+    html+='<table class="yao-table paired paper-six '+(video?'video-layout':'mirror-layout')+(pair?' has-moving':' still-sheet')+(fuColumn?' with-fu':'')+'" aria-label="六爻纳甲，自上爻至初爻">'+groups+'<thead><tr class="hex-head"><td'+(fuColumn?' colspan="2"':'')+'></td>'+title(r.base,'base')+(pair?'<td></td>'+title(r.changed,'changed'):'')+'</tr><tr class="column-head"><th scope="col">爻位<br>六神</th>'+(fuColumn?'<th scope="col">'+(full?'本宫<br>参照':'伏神')+'</th>':'')+'<th scope="col">六亲</th><th scope="col">爻象</th>'+(pair?'<th scope="col">动</th>'+(video?'<th scope="col">六亲</th><th scope="col">爻象</th>':'<th scope="col">爻象</th><th scope="col">六亲</th>'):'')+'</tr></thead><tbody>'+rows+'</tbody></table>';
+    html+='<div class="six-foot"><label for="sheet-layout">盘式</label><select id="sheet-layout">'+opts([['video','紧凑对盘'],['mirror','镜像对盘']],video?'video':'mirror')+'</select>'+(pair?'<span class="move-key">○ 阳动　× 阴动</span>':'')+'</div>';
+    if(full)html+='<p class="six-note">本宫六爻参照中，伏为本卦缺亲，参为同位参照。</p>';
+    if(displayed.showSpirits&&r.spirits.length){
+      const visible=5,more=Math.max(0,r.spirits.length-visible);
+      const target=item=>escape(item.defined?item.value:'未定义');
+      html+='<section class="six-stars" aria-label="神煞"><div class="star-list"><b>神煞</b>'+r.spirits.slice(0,visible).map(item=>'<span>'+escape(item.name)+' '+target(item)+'</span>').join('')+'</div>';
+      html+='<details class="six-notes"><summary>'+(more?'另 '+more+' 项 · ':'')+'查看取法与落位</summary>'+r.spirits.map(item=>'<p><b>'+escape(item.name)+'</b>　'+target(item)+'<span>'+escape(ruleHits(item))+'</span><small>'+escape(item.source)+'</small></p>').join('')+'</details></section>';
+    }
+    return html+detail(['京房八宫纳甲。六亲以本卦宫五行为基准，六神以日干排。伏神取本宫纯卦。','按北京时间，动爻自下向上编号。点本卦爻线可读详情和修改。']);
+  }
+  function renderResult(){
+    const r=result,c=r.calendar;
+    const stamp=['namegrid','bazi','liuyao'].includes(id)?'':'<div class="info-bar"><span>'+icon('clock')+escape(displayed.datetime.replace('T',' '))+' 北京时间</span>'+(c?.lunarText?'<span>'+escape(c.lunarText)+'</span>':'')+'</div>';
+    let html='';
+    const cmeta=contexts.get(id)?.record,question=displayed.question||cmeta?.question||'';
+    if(id==='liuyao'){
+      html=sixSheet(r,question);
+    }else if(id==='bazi'){
+      html=baziBoard(r);
+    }else if(id==='meihua'){
+      html='<div class="meihua">'+hexId(r.base,'本卦')+hexId(r.mutual,'互卦')+hexId(r.changed,'变卦')+'</div>';
+      html+=sect('体用与动爻',values([{label:'体卦',value:r.body+' · '+r.bodyElement},{label:'用卦',value:r.use+' · '+r.useElement},{label:'体用关系',value:r.relationship},{label:'动爻',value:levels[r.moving-1]+'爻'}]));
+      if(r.inverse && r.reversed)html+=sect('错卦与综卦','<div class="pair">'+hexId(r.inverse,'错卦')+'<span></span>'+hexId(r.reversed,'综卦')+'</div>');
+      html+='<details class="art-note"><summary>起卦推演</summary><p>'+escape(r.calculation)+'</p></details>'+detail(['先天八卦数取上卦、下卦；动爻所在经卦为用，另一经卦为体。',r.note]);
+    }else{
+      html='<h3 class="chart-title">'+escape(r.title)+'</h3>'+(r.subtitle?'<p class="subline">'+escape(r.subtitle)+'</p>':'');
+      if(r.facts?.length)html+=pills(r.facts.slice(0,3));
+      if(r.grid?.cells?.length)html+=board(r);
+      for(const s of r.sections || []){
+        if(id==='jinkou'&&s.title==='四位')continue;
+        const rows=(s.rows||[]).map(v=>Array.isArray(v)?v:[v.label,v.value]),content=table(s.headers||[],rows);
+        const secondary=['定局依据','发用依据','顺数过程','三盘入中','入局'].includes(s.title)||s.title.startsWith('十二时辰');
+        html+=secondary?'<details class="art-note"><summary>'+escape(s.title)+'</summary>'+content+'</details>':sect(s.title,content);
+      }
+      if(r.facts?.length>3)html+='<details class="art-note"><summary>完整盘式参数</summary>'+pills(r.facts.slice(3))+'</details>';
+      if(r.notes?.length)html+=detail(r.notes);
+    }
+    const topic=question&&id!=='liuyao'?'<p class="case-question"><b>所问</b>'+escape(question)+'</p>':'';
+    set('#result','<div class="result-body">'+stamp+topic+html+(cmeta?'<details class="art-note"><summary>盘例解读与验证</summary>'+caseReading(cmeta)+'</details>':'')+'</div>');
+
+  }
+  function chartText(){
+    const copy=$('#result').cloneNode(true);copy.removeAttribute('id');copy.setAttribute('aria-hidden','true');
+    copy.style.cssText='position:absolute;left:-10000px;top:0;width:700px';
+    copy.querySelectorAll('details').forEach(entry=>entry.open=true);
+    copy.querySelector('#bazi-fine')?.removeAttribute('hidden');
+    copy.querySelectorAll('.flow-choices,.column-details,.bazi-switch,.six-foot label,.six-foot select,.six-question[open]>summary,.six-stars .star-list,.six-notes>summary').forEach(el=>el.remove());
+    if(id==='liuyao'){
+      copy.querySelectorAll('.paper-six .drawing .yao').forEach(glyph=>glyph.replaceWith(glyph.children.length===1?'阳爻':'阴爻'));
+      copy.querySelectorAll('.paper-six .fu-kind').forEach(marker=>marker.remove());
+    }
+    const selected=copy.querySelector('.print-selection');if(selected)selected.style.display='block';
+    document.body.append(copy);
+    try{return copy.innerText.trim();}finally{copy.remove();}
+  }
+  function board(r){
+    const g=r.grid,ring=g.columns===4 && g.cells.length===16 && [5,6,9,10].every(i=>g.cells[i]==null);
+    if(id==='jinkou')return '<div class="diagram-hint"><span>四位课式</span>自上而下读四位 · 点行查看</div><div class="board four-positions">'+g.cells.map((c,i)=>'<button class="grid-cell" data-palace="'+i+'"><b>'+escape(c.title)+'</b>'+(c.lines||[]).map(v=>'<span class="palace-line">'+escape(v)+'</span>').join('')+'</button>').join('')+'</div>';
+    if(id==='xiaoliuren'){
+      const order=[1,2,3,0,5,4],fingers=['食指','中指','无名指'];
+      return '<div class="diagram-hint"><span>掌诀六宫</span>左下大安起 · 顺时针数</div><div class="board palm-chart">'+fingers.map(v=>'<b class="weekday">'+v+'</b>').join('')+order.map(i=>{const c=g.cells[i];return '<button class="grid-cell '+(c.highlight?'hot':'')+'" data-palace="'+i+'"><small>第'+(i+1)+'位</small><b>'+escape(c.title)+'</b><span class="palace-line">'+escape(c.lines.join(' · ') || '　')+'</span></button>';}).join('')+'</div>';
+    }
+    const month=g.columns===7, summaries=ring ? (r.facts||[]).slice(0,3).map(v=>'<span>'+escape(v.label)+' '+escape(v.value)+'</span>').join(''):'';
+    let html='<div class="diagram-hint"><span>'+escape(month?'月历':ring?'十二宫图':g.columns===3&&g.cells.length===9?'九宫图':'盘图')+'</span>'+escape(month?'点日期查看当日详盘':'点格查看完整资料')+'</div>';
+    html+='<div class="grid-chart board '+(ring?'ring ':'')+(month?'month':'')+'" style="--cols:'+g.columns+'">';
+    if(g.weekdays)html+=g.weekdays.map(v=>'<b class="weekday">'+escape(v)+'</b>').join('');
+    html+=g.cells.map((c,i)=>{
+      if(!c){if(ring && i===5)return '<div class="chart-center"><b>'+escape(r.title)+'</b>'+summaries+'</div>';return ring?'':'<span class="grid-cell blank"></span>';}
+      const coord=ring?'style="grid-column:'+((i%4)+1)+';grid-row:'+(Math.floor(i/4)+1)+'"':'';
+      let content='';
+      if(c.stars){content='<div class="flying-stars"><b>'+escape(c.stars.mountain)+'</b><b>'+escape(c.stars.facing)+'</b><span>运 '+escape(c.stars.period)+'</span></div>'+(c.stars.year!=null?'<small>年 '+escape(c.stars.year)+' 月 '+escape(c.stars.month)+'</small>':'');}
+      else if(id==='qimen'&&i!==4){
+        const a=c.lines||[];content=a.map((v,k)=>'<span class="palace-line tier-'+k+'">'+escape(v)+'</span>').join('');
+      }else{
+        const count=month?1:ring?2:4;
+        content=(c.lines||[]).slice(0,count).map(v=>'<span class="palace-line">'+escape(v)+'</span>').join('');
+        if(c.scopes)content+='<small class="scope-tags">'+escape(('限 '+(c.scopes.decadal || '')))+'<br>'+escape('年 '+(c.scopes.yearly || ''))+'</small>';
+      }
+      return '<button '+coord+' class="grid-cell '+(c.highlight?'hot ':'')+(i===activePalace?'selected':'')+'" '+(c.date?'data-chart-date="'+escape(c.date)+'"':'data-palace="'+i+'"')+'><b>'+escape(c.title)+'</b>'+content+'</button>';
+    }).join('')+'</div>';
+    if(g.cells.some(c=>c?.stars)) html+='<p class="hint">宫内上左为山星，上右为向星，下为运星。</p>';
+    return html;
+  }
+  function openLine(i){
+    const values=result?.rows?.map(x=>x.value) || draft.lines, x=result?.rows?.[i];
+    const full=v=>[v.relation,v.stem+v.branch+v.element,v.role,v.isFocus?'用神':'',v.isVoid?'旬空':'',v.isMonthBreak?'月破':''].filter(Boolean).join(' · ');
+    const info=x?'<div class="line-detail">'+pills([{label:'六神',value:x.spirit},{label:'本爻',value:full(x)},{label:'变爻',value:full(x.changed)},...(x.hidden?[{label:result.rows.some(row=>row.relation===x.hidden.relation)?'本宫参照':'伏神',value:full(x.hidden)}]:[])])+'</div>':'';
+    dialog('line',levels[i]+'爻 · 阴阳与动静',info+'<p class="hint">选定爻态后，工作台立即重算本卦和变卦。</p><div class="line-choices">'+[7,8,9,6].map(v=>'<button data-set-line="'+i+'" data-line-value="'+v+'" aria-pressed="'+(values[i]===v)+'" class="line-choice '+(values[i]===v?'active':'')+'">'+line(v%2===1,v===6||v===9,true)+'<b>'+escape(lineTypes[v])+'</b><small>'+v+' · '+({6:'阴变阳',9:'阳变阴',7:'阳爻不变',8:'阴爻不变'})[v]+'</small></button>').join('')+'</div><button class="btn" data-action="dismiss">取消</button>');
+  }
+  function openPalace(i){
+    const c=result?.grid?.cells[i];if(!c)return;activePalace=i;renderResult();
+    dialog('palace',c.title,'<p class="subline">'+escape(result.title)+' · '+escape(result.subtitle)+'</p><div class="palace-detail">'+c.lines.map(v=>'<p>'+escape(v)+'</p>').join('')+'</div><div class="dialog-actions"><button class="btn" data-action="dismiss">返回盘图</button></div>');
+  }
+  const modal=$('#modal');
+  function dialog(kind,title,html){
+    modalKind=kind;$('#modal-title').textContent=title;set('#modal-content','<div class="dialog-body">'+html+'</div>');
+    if(!modal.open){returnFocus=document.activeElement;modal.showModal();}
+  }
+  function dismiss(){if(modal.open)modal.close();}
+  modal.addEventListener('close',()=>{
+    if(modal.open)return;
+    modalKind='';
+    if(returnFocus?.isConnected&&document.activeElement===document.body)returnFocus.focus({preventScroll:true});
+  });
+  
+  modal.addEventListener('click',e=>{if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom){dismiss();}}});
+  const newId=()=>globalThis.crypto?.randomUUID?.() || 'chart-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+  const description=r=>(titles[r.method]?.[0]||r.method)+' · '+String(r.draft.datetime).replace('T',' ');
+  const jsonText=v=>JSON.stringify(v,null,2);
+  function validRecord(v){
+    if(v && ['question','category','source','tag','interpretation','otherViews','verificationStatus','verification'].some(k=>v[k]!==undefined && (typeof v[k]!=='string'||v[k].length>4000)))return false;
+    if(v?.note!==undefined && (typeof v.note!=='string'||v.note.length>4000))return false;
+    if(!v||typeof v!=='object'||typeof v.id!=='string'||!v.id||v.id.length>120||typeof v.title!=='string'||v.title.length>150||!known(v.method)||!v.draft||typeof v.draft!=='object'||!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(v.draft.datetime))return false;
+    if(v.method==='liuyao'){
+      const d=v.draft;
+      try{window.ShuSpirits.normalize(d.spiritConfig);}catch{return false;}
+      if(!['name','coins','lines'].includes(d.mode))return false;
+      if(d.mode==='name'&&(!hexes().some(h=>h.name===d.name)||!Array.isArray(d.moving)||d.moving.some(n=>!Number.isInteger(n)||n<1||n>6)))return false;
+      if(d.mode!=='name'&&(!(Array.isArray(d.mode==='coins'?d.coins:d.lines))||(d.mode==='coins'?d.coins:d.lines).length!==6||(d.mode==='coins'?d.coins:d.lines).some(n=>![6,7,8,9].includes(n))))return false;
+    }
+    return true;
+  }
+  function storeArchive(list){if(write(dbKey,list)){records=list;return true;}return false;}
+  const getRec=k=>records.find(r=>r.id===k);
+  const recordQuestion=record=>record.question||record.draft?.question||'';
+  const recordStatus=record=>record.verificationStatus||'待验证';
+  function filterArchive(){
+    const term=$('#record-filter').value.trim().toLocaleLowerCase();
+    const pending=$('[data-action="archive-pending"]').getAttribute('aria-pressed')==='true';
+    viewState({archiveTerm:$('#record-filter').value,archivePending:pending});
+    let visible=0;
+    for(const btn of document.querySelectorAll('.archive-load')){
+      const r=getRec(btn.dataset.open),status=recordStatus(r);
+      const terms=[r.title,r.note,recordQuestion(r),r.category,r.tag,r.source,r.interpretation,r.otherViews,status,r.verification,description(r)];
+      const match=(!pending||status==='待验证')&&terms.filter(Boolean).join(' ').toLocaleLowerCase().includes(term);
+      btn.parentElement.hidden=!match;if(match)visible++;
+    }
+    $('#search-empty').hidden=visible>0||!records.length;
+  }
+  function archive(){
+    if(route.page!=='archive'){navigation('#/archive');return;}
+    if(modal.open)dismiss();
+    const previous=history.state||{};
+    if(!records.length){
+      set('#archive-content','<div class="first-archive"><h2>还没有盘例</h2><p>起盘后可以把结果保存在这里，也可以从备份文件恢复已有盘例。</p><div class="dialog-actions"><button class="btn primary" data-action="archive-start">去起盘</button><button class="btn" data-action="import-file">导入备份文件</button></div></div><details class="art-note"><summary>其他恢复方式</summary><div class="dialog-actions"><button class="btn" data-action="backup">文本备份</button><button class="btn" data-action="notion">Notion 同步</button></div></details>');
+      return;
+    }
+    const selected='<div>'+records.map(r=>{
+      const question=recordQuestion(r);
+      return '<div class="archive-row"><button class="archive-load" data-open="'+escape(r.id)+'"><b>'+escape(r.title)+'</b>'+(question?'<span class="archive-question">'+escape(question)+'</span>':'')+'<small>'+escape(description(r))+' · '+escape(recordStatus(r))+'</small></button><button class="text-btn" data-edit="'+escape(r.id)+'">编辑</button><button class="icon-btn" title="删除盘例" aria-label="删除 '+escape(r.title)+'" data-remove="'+escape(r.id)+'">'+icon('trash')+'</button></div>';
+    }) .join('')+'</div>';
+    const tools='<details class="art-note archive-options"'+(previous.archiveToolsOpen?' open':'')+'><summary>盘例对照、备份与同步</summary><div class="archive-tools"><button class="btn" data-action="compare">盘例对照</button><button class="btn" data-action="export-file">导出文件</button><button class="btn" data-action="import-file">导入文件</button><button class="btn" data-action="backup">文本备份</button><button class="btn" data-action="notion">Notion 同步</button></div></details>';
+    set('#archive-content','<div class="field"><label for="record-filter">搜索本机盘例</label><div class="archive-filter"><input type="search" id="record-filter" placeholder="名称、占问、分类或反馈"><button class="btn" data-action="archive-pending" aria-pressed="false">只看待验证</button></div></div>'+tools+selected+'<div id="search-empty" class="hint" hidden>没有匹配的盘例。<button class="text-btn" data-action="archive-clear">清除筛选</button></div>');
+    const toolBox=$('.archive-options');toolBox.addEventListener('toggle',()=>{if(toolBox.isConnected&&route.page==='archive')viewState({archiveToolsOpen:toolBox.open});});
+    $('#record-filter').value=previous.archiveTerm||'';
+    $('[data-action="archive-pending"]').setAttribute('aria-pressed',String(previous.archivePending===true));filterArchive();
+  }
+  function compareDialog(leftId,rightId,all=false){
+    const leftPool=records.filter(r=>records.some(t=>t.method===r.method&&t.id!==r.id));
+    if(!leftPool.length){dialog('compare','盘例对照','<p>请先保存同一门类的两张不同盘例，用于逐项对照。</p><div class="dialog-actions"><button class="btn" data-action="archive">回到档案</button></div>');return;}
+    const left=leftPool.find(r=>r.id===leftId)||leftPool[0],rightPool=records.filter(r=>r.method===left.method&&r.id!==left.id);
+    const right=rightPool.find(r=>r.id===rightId)||rightPool[0];
+    const choices=arr=>arr.map(r=>[r.id,r.title+' · '+description(r)]);
+    const choose=(name,label,arr,selected)=>'<div class="field"><label for="compare-'+name+'">'+label+'</label><select id="compare-'+name+'">'+opts(choices(arr),selected)+'</select></div>';
+    let html=choose('left','基准盘',leftPool,left.id)+choose('right','对照盘 · 同门类',rightPool,right.id)+toggle('allCompare','同时显示相同项',all);
+    try{
+      const report=window.GuanxiangArchive.compare(left,right);
+      html+='<div class="compare">'+sect('对照资料',table(['资料','基准盘','对照盘'],[['名称',report.left.title,report.right.title],['时间',report.left.datetime,report.right.datetime],['起盘资料',report.left.input,report.right.input]]))+'<div class="diff-summary"><strong>'+report.changes+' 项盘面字段不同</strong><span>起盘参数 '+(report.inputChanges||0)+' 项差异 · 显示与用神 '+(report.preferenceChanges||0)+' 项差异</span></div>';
+      for(const [title,items] of [['起盘参数',report.inputs||[]],['显示与用神',report.preferences||[]]]){
+        const rows=items.filter(v=>all||v.changed);if(rows.length)html+=sect(title,table(['栏目','基准盘','对照盘'],rows.map(v=>[v.label,v.left,v.right])));
+      }
+      for(const group of report.groups){const rows=group.rows.filter(v=>all||v.changed);if(rows.length)html+=sect(group.title,table(['栏目','基准盘','对照盘'],rows.map(v=>[v.label,v.left,v.right])));}
+      html+='</div>';
+    }catch(e){html+='<p class="form-error">'+escape(e.message)+'</p>';}
+    dialog('compare','盘例对照',html+'<div class="dialog-actions"><button class="btn" data-action="archive">返回档案</button></div>');
+  }
+  function backup(){dialog('backup','备份与迁移','<p class="hint">复制盘例文本到另一台设备，或粘贴从观象导出的备份。导入时保留已有盘例。</p><div class="field"><label for="backup-text">盘例 JSON</label><textarea id="backup-text" rows="8" spellcheck="false">'+escape(jsonText({format:'guanxiang/v1',records}))+'</textarea></div><div class="dialog-actions"><button class="btn" data-action="copy-backup">'+icon('copy')+'复制</button><button class="btn primary" data-action="import-backup">导入文本</button><button class="btn" data-action="archive">返回档案</button></div><p id="backup-info" role="status" class="mode-note"></p>');}
+  const stableJson=value=>Array.isArray(value)?'['+value.map(stableJson).join(',')+']':value&&typeof value==='object'?'{'+Object.keys(value).sort().map(k=>JSON.stringify(k)+':'+stableJson(value[k])).join(',')+'}':JSON.stringify(value);
+  function mergeRecords(items){
+    const list=[...records];let added=0,clashes=0,skipped=0;
+    for(const item of items){
+      if(!validRecord(item))throw Error('含有无法识别的门类或盘例数据。');
+      const ex=list.find(r=>r.id===item.id);
+      if(!ex){list.unshift(clone(item));added++;continue;}
+      if(stableJson(ex)===stableJson(item)){skipped++;continue;}
+      const fingerprint=stableJson(item);
+      if(list.some(v=>v.importOf===item.id&&v.importFingerprint===fingerprint)){skipped++;continue;}
+      list.unshift({...clone(item),id:newId(),title:item.title+'（副本）',importOf:item.id,importFingerprint:fingerprint});clashes++;
+    }
+    if((added||clashes)&&!storeArchive(list))throw Error('写入本地存储失败。');
+    return '新增 '+added+' 条，冲突另存 '+clashes+' 条，已存在 '+skipped+' 条。';
+  }
+  const spiritLibKey='guanxiang.spirit-library.v1', profileKey='guanxiang.display-profiles.v1';
+  const rules=window.ShuSpirits;
+  const snapshot=()=>rules.normalize(draft.spiritConfig);
+  function personalRules(){
+    try{return rules.normalize({...rules.defaultConfig(),custom:read(spiritLibKey,[])}).custom;}catch{return [];}
+  }
+  function saveSnapshot(config){draft.spiritConfig=rules.normalize(config);edited();recalc();}
+  function ruleHits(item){
+    if(!item)return '完成起卦后可预览本盘取值。';
+    if(!item.defined)return item.why;
+    const groups=[['本','base'],['变','changed'],['伏','hidden']].map(([label,key])=>(key==='hidden'?'缺亲伏神':label+'爻')+' '+(item.matches[key].map(n=>levels[n-1]).join('、')||'未落位'));
+    return item.basisLabel+item.input+' → '+item.targets.join('、')+'　'+groups.join('　');
+  }
+  function previewRules(config){
+    if(!result?.rows)return [];
+    return core.liuyao({lines:result.rows.map(row=>row.value),datetime:draft.datetime,spiritConfig:config}).spiritDetails;
+  }
+  function spiritManager(){
+    if(route.page==='cast')calculate(true);
+    const cfg=snapshot(),all=[...rules.builtins,...cfg.custom];
+    const items=previewRules({...cfg,enabled:all.map(r=>r.id)});
+    let html='<p class="hint">选择本盘使用的神煞。展开可查看取法和落位。伏位仅按本卦缺亲的本宫伏神判定，全伏藏的其余各爻供参照。</p>';
+    html+=all.map(r=>{
+      const custom=cfg.custom.some(v=>v.id===r.id),item=items.find(v=>v.id===r.id);
+      return '<div class="rule-item"><label class="rule-toggle"><input type="checkbox" data-spirit-id="'+escape(r.id)+'" '+(cfg.enabled.includes(r.id)?'checked':'')+'><strong>'+escape(r.name)+'</strong><small>'+(custom?'自建':'内置')+' · '+escape(rules.basisLabels[r.basis])+'</small></label><details><summary>取法与本盘落位</summary><p>'+escape(ruleHits(item))+'</p><p class="hint">'+escape(r.source)+'</p><p class="map-example">'+Object.entries(r.map).map(([k,v])=>escape(k+'→'+v.join(''))).join('　')+'</p><div class="dialog-actions">'+(custom?'<button class="btn" data-rule-edit="'+escape(r.id)+'">编辑规则</button><button class="btn" data-rule-remove="'+escape(r.id)+'">从本盘移除</button>':'')+'<button class="btn" data-rule-copy="'+escape(r.id)+'">复制为新规则</button></div></details></div>';
+    }).join('');
+    const personal=personalRules();
+    html+='<div class="dialog-actions"><button class="btn primary" data-action="rule-new">创建自定义神煞</button></div><details class="art-note"><summary>本机规则库 · '+personal.length+' 项</summary><p class="hint">从本机库加入当前盘，或删除本机库中的版本。已保存盘例始终使用各自快照。</p>'+personal.map(r=>'<div class="library-rule"><b>'+escape(r.name)+'</b><button class="text-btn" data-library-add="'+escape(r.id)+'">加入本盘</button><button class="text-btn" data-library-remove="'+escape(r.id)+'">删除库中版本</button></div>').join('')+'</details>';
+    dialog('spirits','神煞管理',html);
+  }
+  let ruleEdit=null;
+  const branchKeys='子丑寅卯辰巳午未申酉戌亥',stemKeys='甲乙丙丁戊己庚辛壬癸';
+  function ruleEditor(rule,copy=false){
+    ruleEdit=rule?clone(rule):{id:'user_'+newId(),name:'',source:'',basis:'dayBranch',partial:false,map:{}};
+    if(copy){ruleEdit.id='user_'+newId();ruleEdit.name=(rule.name+'副本').slice(0,40);}
+    const fld=(k,label,v,max)=>'<div class="field"><label for="rule-'+k+'">'+label+'</label><input id="rule-'+k+'" value="'+escape(v)+'" maxlength="'+max+'" required></div>';
+    dialog('rule-edit','自定义神煞',fld('name','规则名称',ruleEdit.name,40)+fld('source','来源或流派',ruleEdit.source,180)+'<div class="field"><label for="rule-basis">依据哪一柱查表</label><select id="rule-basis">'+opts(Object.entries(rules.basisLabels),ruleEdit.basis)+'</select></div><label class="rule-toggle"><input id="rule-partial" type="checkbox" '+(ruleEdit.partial?'checked':'')+'>允许只定义部分键值</label><p class="hint">每行填写该干或支对应的目标地支，例如「寅午」。可载入完整示例后修改。</p><button class="btn" data-action="rule-example">载入同类完整示例</button><div id="rule-map"></div><p id="rule-preview" class="note" aria-live="polite"></p><label class="rule-toggle"><input id="rule-personal" type="checkbox">同时保存至本机规则库</label><p id="rule-error" class="form-error" role="alert"></p><div class="dialog-actions"><button class="btn" data-action="spirits">取消</button><button class="btn primary" data-action="rule-save">保存并在本盘启用</button></div>');
+    ruleMap();
+  }
+  function ruleMap(){
+    const axis=$('#rule-basis').value,keys=axis.endsWith('Stem')?stemKeys:branchKeys;
+    set('#rule-map','<div class="rule-map">'+[...keys].map(k=>'<label><b>'+k+'</b><span aria-hidden="true">→</span><input aria-label="'+k+'对应的地支" data-map-key="'+k+'" maxlength="35" value="'+escape((ruleEdit.map[k]||[]).join(''))+'"></label>').join('')+'</div>');
+    updateRulePreview();
+  }
+  function readRule(){
+    const basis=$('#rule-basis').value,partial=$('#rule-partial').checked;
+    const text=[...document.querySelectorAll('[data-map-key]')].filter(el=>el.value.trim()).map(el=>el.dataset.mapKey+'='+el.value.trim()).join('\n');
+    return rules.validateRule({id:ruleEdit.id,name:$('#rule-name').value,source:$('#rule-source').value,basis,partial,map:rules.parseMapping(text,basis,partial)});
+  }
+  function updateRulePreview(){
+    if(!result?.calendar){$('#rule-preview').textContent='完成起卦后可预览本盘取值。';return;}
+    const basis=$('#rule-basis').value,axes=['year','month','day','hour'],col=axes.findIndex(k=>basis.startsWith(k));
+    const key=result.calendar.pillars[col][basis.endsWith('Stem')?0:1],value=$('[data-map-key="'+key+'"]').value.trim();
+    $('#rule-preview').textContent='本盘预览　'+rules.basisLabels[basis]+key+' → '+(value||'该键尚未定义');
+  }
+  function upsertRule(all,r){return [...all.filter(x=>x.id!==r.id),r];}
+  function commitRule(){
+    try{
+      const r=readRule(),cfg=snapshot(),personal=personalRules(),store=$('#rule-personal').checked;
+      const next=rules.normalize({...cfg,custom:upsertRule(cfg.custom,r),enabled:[...new Set([...cfg.enabled,r.id])]});
+      if(store){
+        const validated=rules.normalize({...rules.defaultConfig(),custom:upsertRule(personal,r)});
+        if(!write(spiritLibKey,validated.custom))return;
+      }
+      saveSnapshot(next);spiritManager();notify('规则已应用于本盘。');
+    }catch(e){$('#rule-error').textContent=e.message;}
+  }
+  const presentation={liuyao:['layout','showHidden','allHidden','showSpirits','spiritConfig'],ziwei:['stars'],qimen:['marks'],liuren:['detail'],almanac:['hourly']};
+  function appearance(key,source){
+    const out={};
+    for(const field of presentation[key]||[]){
+      const val=source[field];
+      if(field==='spiritConfig')out[field]=rules.normalize(val);
+      else if(['showHidden','showSpirits','allHidden'].includes(field)){if(typeof val==='boolean')out[field]=val;}
+      else if(field==='layout'){if(['video','mirror'].includes(val))out[field]=val;}
+      else if(catalog().find(x=>x.id===key)?.fields.find(f=>f.key===field)?.options.some(o=>(typeof o==='string'?o:o.value)===val))out[field]=val;
+    }
+    return out;
+  }
+  function profiles(){
+    const list=read(profileKey,[]);
+    return Array.isArray(list)?list.filter(p=>p&&typeof p.id==='string'&&typeof p.title==='string'&&p.global&&p.methods):[];
+  }
+  const globalView=source=>({large:source.large===true,compact:source.compact===true});
+  function showProfiles(){
+    const list=profiles();
+    dialog('profiles','常用显示方案','<p class="hint">保存字号、行距和当前门类的展示选项。可将多个门类的显示设置加入同一方案。每次手动套用，只更新当前门类及工作台外观。</p><div class="field"><label for="profile-name">新方案名称</label><input id="profile-name" maxlength="40" placeholder="例如　日常读盘"></div><button class="btn primary" data-action="profile-save">保存为新方案</button><p id="profile-error" class="form-error" role="alert"></p>'+list.map(p=>'<div class="profile-row"><b>'+escape(p.title)+'</b><small>'+escape(Object.keys(p.methods).map(k=>titles[k]?.[0]).filter(Boolean).join('、')||'仅全局外观')+'</small><div class="dialog-actions"><button class="btn" data-profile-use="'+escape(p.id)+'">套用</button><button class="btn" data-profile-update="'+escape(p.id)+'">写入当前外观</button><button class="text-btn" data-profile-remove="'+escape(p.id)+'">删除</button></div></div>').join(''));
+  }
+  function persistProfile(old){
+    const title=old?.title || $('#profile-name').value.trim(),list=profiles();
+    if(!title||(!old&&list.some(p=>p.title===title))){$('#profile-error').textContent=title?'方案名称已存在。':'请填写方案名称。';return;}
+    const entry={id:old?.id||newId(),title,global:globalView(prefs),methods:{...old?.methods,[id]:appearance(id,draft)}};
+    if(write(profileKey,[entry,...list.filter(p=>p.id!==entry.id)])){showProfiles();notify('显示方案已保存');}
+  }
+  function settings(){dialog('settings','工作台设置','<button class="btn" data-action="profiles">常用显示方案</button>'+toggle('large','放大盘面文字',prefs.large)+toggle('compact','紧凑行距',prefs.compact)+'<p class="hint">显示偏好保存在本机。</p>');}
+  function applyPrefs(){document.body.classList.toggle('large',!!prefs.large);document.body.classList.toggle('compact',!!prefs.compact);}
+  const sync={url:'',token:'',connected:false,remote:[],revisions:new Map(),busy:false,message:'',controller:null};
+  function notion(){
+    let content='<p class="hint">连接你部署的观象网关。访问码仅在此页面内存中保留。只同步你勾选的盘例。</p>';
+    if(!sync.connected)content+='<div class="field"><label for="gateway-url">网关地址</label><input id="gateway-url" type="url" placeholder="https://gateway.example.com" value="'+escape(sync.url)+'" autocomplete="off"></div><div class="field"><label for="gateway-key">网关访问码</label><input id="gateway-key" type="password" placeholder="输入网关专用访问码" autocomplete="off"></div><button class="btn primary" data-action="connect">连接网关</button>';
+    else{
+      content+='<div class="sync-state"><span>已连接 · '+escape(sync.url)+'</span><button class="text-btn" data-action="disconnect">断开</button></div><h3 class="sync-heading">本地盘例</h3>';
+      content+=records.map(r=>'<label class="pick"><input type="checkbox" data-upload="'+escape(r.id)+'"><span>'+escape(r.title)+'</span></label>').join('')||'<p class="hint">暂无本地盘例</p>';
+      content+='<div class="dialog-actions"><button class="btn" data-action="push">推送所选盘例</button></div><h3 class="sync-heading">远端盘例</h3><button class="btn" data-action="pull">读取远端列表</button>';
+      if(sync.remote.length)content+=sync.remote.map((r,i)=>'<label class="pick"><input type="checkbox" data-download="'+i+'"><span>'+escape(r.chart.title)+'<small> '+escape(description(r.chart))+'</small></span></label>').join('')+'<div class="dialog-actions"><button class="btn" data-action="merge">导入所选盘例</button></div><p class="hint">同一编号内容有差异时，将远端盘例另存为副本。</p>';
+    }
+    content+='<p id="sync-message" class="mode-note" role="status">'+escape(sync.message)+'</p>';
+    dialog('notion','Notion 同步',content);syncWorking(sync.busy);
+  }
+  function syncWorking(active){sync.busy=active;if(modalKind==='notion')document.querySelectorAll('#modal-content button:not([data-action="disconnect"]),#modal-content input').forEach(el=>el.disabled=active);}
+  function syncMessage(s){sync.message=s;if($('#sync-message'))$('#sync-message').textContent=s;}
+  function checked(selector,attribute){return [...document.querySelectorAll(selector+':checked')].map(x=>x.dataset[attribute]);}
+  function resetSync(){
+    sync.controller?.abort();sync.connected=false;sync.busy=false;sync.token='';sync.remote=[];sync.revisions.clear();sync.message='已断开。';
+    window.GuanxiangAndroid?.allowGateway('');notion();
+  }
+  async function req(path,method='GET',body){
+    const abort=new AbortController();sync.controller=abort;const timer=setTimeout(()=>abort.abort(),25000);
+    try{
+      const headers={Authorization:'Bearer '+sync.token};if(body!==undefined)headers['Content-Type']='application/json';
+      const response=await fetch(sync.url+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),signal:abort.signal,credentials:'omit',redirect:'error',cache:'no-store'});
+      const json=await response.json().catch(()=>({}));if(!response.ok)throw Error(response.status===409?'远端已有不同内容。请先读取远端列表并对照盘例，或将本地盘例另存后推送。':json.error || ('网关响应 '+response.status));return json;
+    }finally{clearTimeout(timer);if(sync.controller===abort)sync.controller=null;}
+  }
+  async function syncAction(action){
+    if(sync.busy)return;
+    const selected=checked('[data-upload]','upload'),download=checked('[data-download]','download');
+    if(action==='connect'){
+      try{
+        const url=new URL($('#gateway-url').value.trim());
+        if(url.protocol!=='https:' && !(url.protocol==='http:'&&!window.GuanxiangAndroid&&['localhost','127.0.0.1','[::1]'].includes(url.hostname)))throw Error();
+        if(url.username||url.password||url.hash||url.search)throw Error();
+        sync.url=url.href.replace(/\/+$/,'');sync.token=$('#gateway-key').value.trim();if(!sync.token){syncMessage('请输入网关访问码。');return;}
+      }catch{syncMessage('请输入有效 HTTPS 网关地址；本地浏览器测试可使用 localhost。');return;}
+    }
+    syncWorking(true);
+    try{
+      if(action==='connect'){
+        window.GuanxiangAndroid?.allowGateway(sync.url);syncMessage('正在检查网关…');
+        const status=await req('/v1/status');if(status.ok!==true)throw Error('网关状态响应无效。');
+        sync.connected=true;sync.message='网关状态正常。';if(modalKind==='notion')notion();
+      }else if(action==='pull'){
+        let cursor=null;const seen=new Set(),seenIds=new Set(),all=[];syncMessage('正在读取盘例…');
+        do{
+          const page=await req('/v1/charts'+(cursor?'?cursor='+encodeURIComponent(cursor):''));if(!Array.isArray(page.items))throw Error('网关列表格式无效。');
+          for(const item of page.items){
+            if(!validRecord(item.chart)||item.chart.id!==item.id||typeof item.revision!=='string')throw Error('远端含不兼容盘例，读取已停止。');
+            if(seenIds.has(item.id))throw Error('远端包含重复盘例 ID，请先核对。');
+            seenIds.add(item.id);all.push(item);
+          }
+          cursor=page.nextCursor;if(cursor&&seen.has(cursor))throw Error('网关分页游标重复。');seen.add(cursor);
+        }while(cursor);
+        sync.remote=all;sync.message='已读取 '+all.length+' 条远端盘例，请选择后导入。';if(modalKind==='notion')notion();
+      }else if(action==='push'){
+        if(!selected.length)throw Error('请至少选择一条本地盘例。');
+        let count=0;
+        for(const key of selected){
+          const chart=getRec(key);try{
+            const packet={id:key,chart};if(sync.revisions.has(key))packet.revision=sync.revisions.get(key);
+            const reply=await req('/v1/charts','POST',packet);
+            if(reply.id!==key||typeof reply.revision!=='string')throw Error('写入响应格式不符。');
+            sync.revisions.set(key,reply.revision);count++;
+          }catch(e){throw Error('已推送 '+count+' 条。'+e.message);}
+        }
+        syncMessage('已推送 '+count+' 条盘例。');
+      }else if(action==='merge'){
+        if(!download.length)throw Error('请先勾选远端盘例。');
+        const selected=download.map(i=>sync.remote[Number(i)]);sync.message=mergeRecords(selected.map(x=>x.chart));
+        for(const item of selected)if(stableJson(getRec(item.id))===stableJson(item.chart))sync.revisions.set(item.id,item.revision);
+        if(modalKind==='notion')notion();
+      }
+    }catch(err){
+      if(action==='connect'){sync.token='';window.GuanxiangAndroid?.allowGateway('');}
+      syncMessage(err?.name==='TypeError'?'连接失败。请检查网关地址、网络、证书与跨域配置。':err?.name==='AbortError'?'请求已取消或超时。':err.message);
+    }finally{syncWorking(false);}
+  }
+  function syncLinesToMode(newMode){
+    if(newMode===draft.mode)return;
+    let lines;
+    if(draft.mode==='coins'&&draft.coins.length===6)lines=[...draft.coins];
+    if(draft.mode==='lines')lines=[...draft.lines];
+    if(draft.mode==='name'){
+      const h=hexes().find(v=>v.name===draft.name);
+      if(h)lines=h.bits.map((bit,i)=>draft.moving.includes(i+1)?(bit?9:6):(bit?7:8));
+    }
+    if(lines){
+      draft.lines=lines;
+      const h=hexes().find(v=>v.bits.every((bit,i)=>Number(bit)===Number(lines[i]%2===1)));
+      if(h){draft.name=h.name;draft.moving=lines.map((v,i)=>[6,9].includes(v)?i+1:null).filter(Boolean);}
+    }
+    draft.mode=newMode;form();calculate();
+  }
+  function castCoin(){
+    const bytes=new Uint8Array(3);crypto.getRandomValues(bytes);const heads=[...bytes].map(v=>v&1);draft.lastCoins=heads.map(n=>n?'阳':'阴');draft.coins.push(6+heads.reduce((a,b)=>a+b,0));
+  }
+  const recalc=()=>{if(route.page==='cast')form();calculate();if(route.page==='chart')saveReading();};
+  function keepFocus(fn){
+    const el=document.activeElement,k=el?.dataset.key,line=el?.dataset.line,action=el?.dataset.action,mode=el?.dataset.mode,move=el?.dataset.moving;
+    fn();const selector=k?'[data-key="'+k+'"]':line!==undefined?'[data-line="'+line+'"]':mode?'[data-mode="'+mode+'"]':move?'[data-moving="'+move+'"]':action?'[data-action="'+action+'"]':null;
+    if(selector)$('#inputs '+selector)?.focus({preventScroll:true});
+  }
+  $('#inputs').addEventListener('input',e=>{
+    const el=e.target,k=el.dataset.key;
+    if(!k||el.tagName==='SELECT'||el.type==='checkbox')return;
+    edited();draft[k]=el.type==='number'?(el.value===''?'':Number(el.value)):el.value;
+    if(!el.validity.valid){stashDraft();result=null;displayed=null;$('#save-btn').disabled=true;set('#result','<p class="empty">请补全有效的排盘参数。</p>');return;}
+    calculate();
+  });
+  $('#inputs').addEventListener('change',e=>{
+    const el=e.target,k=el.dataset.key;
+    if(el.dataset.line!==undefined){draft.lines[Number(el.dataset.line)]=Number(el.value);calculate();return;}
+    if(!k || (el.tagName!=='SELECT'&&el.type!=='checkbox'))return;
+    edited();if(k==='birthCalendar' && el.value==='lunar'){if(!draft.datetime||!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(draft.datetime)) draft.datetime=nowBeijing();solarToLunar();}
+    if(k==='targetName'){
+      const b=hexes().find(h=>h.name===draft.name),c=hexes().find(h=>h.name===el.value);draft.moving=b.bits.map((v,i)=>v!==c.bits[i]?i+1:null).filter(Boolean);
+    }else draft[k]=el.type==='checkbox'?el.checked:el.value;
+    if(['targetName','name','method','birthCalendar','showHidden','limit','period','calendarView'].includes(k)){keepFocus(recalc);return;}calculate();
+  });
+  $('#inputs').addEventListener('submit',e=>{e.preventDefault();submitChart();});
+  $('#modal').addEventListener('change',e=>{const k=e.target.dataset.key;
+    
+    if(modalKind==='spirits'&&e.target.dataset.spiritId){const cfg=snapshot(),key=e.target.dataset.spiritId;cfg.enabled=e.target.checked?[...cfg.enabled,key]:cfg.enabled.filter(v=>v!==key);saveSnapshot(cfg);return;}
+    if(modalKind==='rule-edit'&&e.target.id==='rule-basis'){ruleEdit.map={};ruleMap();return;}
+    if(modalKind==='compare'){compareDialog($('#compare-left').value,$('#compare-right').value,$('#s-allCompare').checked);return;}if(modalKind==='settings'&&['large','compact'].includes(k)){prefs[k]=e.target.checked;write(prefKey,prefs);applyPrefs();}});
+  document.addEventListener('toggle',e=>{
+    if(e.target.matches('details.six-options')&&e.target.isConnected&&route.page==='cast'&&e.target.dataset.token===route.token)viewState({sixOptions:e.target.open});
+  },true);
+  document.addEventListener('change',e=>{
+    if(route.page==='chart'&&id==='liuyao'&&e.target.id==='sheet-layout'){draft.layout=e.target.value;displayed.layout=draft.layout;renderResult();saveReading();$('#sheet-layout')?.focus({preventScroll:true});return;}
+    if(route.page==='chart'&&id==='bazi'&&['bazi-period','bazi-year','bazi-month'].includes(e.target.id))changeBaziSelection(e.target);
+    if(route.page==='knowledge'&&e.target.id==='knowledge-scope')knowledgeResults();});
+  document.addEventListener('click',async event=>{
+    if(event.target.closest('a.skip')){event.preventDefault();routeRoot.focus();return;}
+    const dest=event.target.closest('a[data-destination]');
+    if(dest&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){event.preventDefault();navigation(dest.dataset.destination==='cast'?pathToCast(lastCast?.method||'liuyao'):'#/'+dest.dataset.destination);return;}
+    const el=event.target.closest('button');if(!el)return;
+    const action=el.dataset.action;
+    if(el.dataset.ruleEdit || el.dataset.ruleCopy){
+      const key=el.dataset.ruleEdit||el.dataset.ruleCopy,r=[...rules.builtins,...snapshot().custom].find(x=>x.id===key);
+      if(r)ruleEditor(r,!!el.dataset.ruleCopy);return;
+    }
+    if(el.dataset.ruleRemove || el.dataset.libraryRemove){
+      const lib=!!el.dataset.libraryRemove,key=el.dataset.ruleRemove||el.dataset.libraryRemove;
+      const r=(lib?personalRules():snapshot().custom).find(x=>x.id===key);if(!r)return;
+      dialog('rule-remove','确认移除规则','<p>从'+(lib?'本机规则库':'当前盘')+'移除「'+escape(r.name)+'」？历史盘例保留原有规则。</p><div class="dialog-actions"><button class="btn" data-action="spirits">取消</button><button class="btn danger" data-confirm-rule="'+escape(key)+'" data-scope="'+(lib?'library':'draft')+'">确认移除</button></div>');return;
+    }
+    if(el.dataset.confirmRule){
+      const key=el.dataset.confirmRule,cfg=snapshot();
+      if(el.dataset.scope==='library'){if(!write(spiritLibKey,personalRules().filter(x=>x.id!==key)))return;}
+      else saveSnapshot({...cfg,enabled:cfg.enabled.filter(x=>x!==key),custom:cfg.custom.filter(x=>x.id!==key)});
+      spiritManager();return;
+    }
+    if(el.dataset.libraryAdd){
+      const r=personalRules().find(x=>x.id===el.dataset.libraryAdd),cfg=snapshot();if(!r)return;
+      try{
+        const old=cfg.custom.find(x=>x.id===r.id);
+        if(old&&JSON.stringify(old)!==JSON.stringify(r)){ruleEditor(r,true);notify('本盘有同 ID 的不同版本，请改名另存。');return;}
+        saveSnapshot({...cfg,custom:upsertRule(cfg.custom,r),enabled:[...new Set([...cfg.enabled,r.id])]});spiritManager();
+      }catch(e){notify(e.message);}return;
+    }
+    if(el.dataset.profileUse||el.dataset.profileUpdate||el.dataset.profileRemove){
+      const list=profiles(),key=el.dataset.profileUse||el.dataset.profileUpdate||el.dataset.profileRemove,p=list.find(x=>x.id===key);if(!p)return;
+      if(el.dataset.profileUse){
+        try{const changes=appearance(id,p.methods[id]||{});if(!p.methods[id])delete changes.spiritConfig;Object.assign(draft,changes);Object.assign(prefs,globalView(p.global));write(prefKey,prefs);applyPrefs();edited();recalc();dismiss();notify('已套用「'+p.title+'」');}catch(e){notify(e.message);}return;
+      }
+      const update=!!el.dataset.profileUpdate;
+      dialog('profile-confirm',update?'写入显示方案':'删除显示方案','<p>'+(update?'将当前工作台外观和本门类显示设置写入':'删除本机的显示方案')+'「'+escape(p.title)+'」？</p><div class="dialog-actions"><button class="btn" data-action="profiles">取消</button><button class="btn" data-profile-confirm="'+escape(key)+'" data-write="'+(update?'update':'remove')+'">确认</button></div>');return;
+    }
+    if(el.dataset.profileConfirm){const list=profiles(),p=list.find(x=>x.id===el.dataset.profileConfirm);if(!p)return;if(el.dataset.write==='update')persistProfile(p);else if(write(profileKey,list.filter(x=>x.id!==p.id)))showProfiles();return;}
+    if(el.dataset.method||el.dataset.pick){dismiss();navigation(pathToCast(el.dataset.method||el.dataset.pick));return;}
+
+    if(el.dataset.polarity!==undefined||el.dataset.motion!==undefined){
+      const axis=el.dataset.polarity!==undefined?'polarity':'motion',i=Number(el.dataset[axis]),v=draft.lines[i];
+      const yang=(v%2===1)!==(axis==='polarity'),moving=([6,9].includes(v))!==(axis==='motion');
+      draft.lines[i]=moving?(yang?9:6):(yang?7:8);
+      edited();recalc();$('#inputs [data-'+axis+'="'+i+'"]')?.focus({preventScroll:true});return;
+    }
+    if(el.dataset.lineEdit!==undefined){openLine(Number(el.dataset.lineEdit));return;}
+    if(el.dataset.setLine!==undefined){
+      const i=Number(el.dataset.setLine),v=Number(el.dataset.lineValue),lines=result.rows.map(x=>x.value);
+      dismiss();if(lines[i]===v)return;
+      lines[i]=v;draft.lines=lines;draft.mode='lines';edited();branchChart(true);
+      notify(levels[i]+'爻已改为'+lineTypes[v]);return;
+    }
+    if(el.dataset.copySource){await copySource(el.dataset.copySource);return;}
+    if(el.dataset.baziView){draft.baziView=el.dataset.baziView;if(displayed)displayed.baziView=draft.baziView;renderResult();saveReading();$('[data-bazi-view="'+draft.baziView+'"]')?.focus({preventScroll:true});return;}
+    if(el.dataset.palace!==undefined){openPalace(Number(el.dataset.palace));return;}
+    if(el.dataset.chartDate){draft.datetime=el.dataset.chartDate+'T'+draft.datetime.slice(11);draft.calendarView='当日详盘';edited();branchChart();return;}
+    if(el.dataset.mode){edited();keepFocus(()=>syncLinesToMode(el.dataset.mode));return;}
+    if(el.dataset.moving){edited();const pos=Number(el.dataset.moving);draft.moving=draft.moving.includes(pos)?draft.moving.filter(n=>n!==pos):[...draft.moving,pos];keepFocus(recalc);return;}
+    if(el.dataset.open){const record=getRec(el.dataset.open);if(record&&validRecord(record))archiveChart(record);else notify('这条盘例无法读取');return;}
+    if(el.dataset.edit){
+      const r=getRec(el.dataset.edit);
+      dialog('edit','编辑盘例','<form id="edit-form"><input type="hidden" id="edit-id" value="'+escape(r.id)+'"><div class="field"><label for="case-name">盘例名称</label><input id="case-name" required maxlength="120" value="'+escape(r.title)+'"></div>'+metaForm(r)+'<div class="field"><label for="case-note">其他备注</label><textarea id="case-note" maxlength="4000" rows="3">'+escape(r.note || '')+'</textarea></div><div class="dialog-actions end"><button type="button" class="btn" data-action="archive">取消</button><button type="submit" class="btn primary">保存修改</button></div></form>');
+      return;
+    }
+    if(el.dataset.remove){const r=getRec(el.dataset.remove);dialog('remove','删除盘例','<p>确定删除本机的「'+escape(r.title)+'」？</p><div class="dialog-actions end"><button class="btn" data-action="archive">取消</button><button class="btn danger" data-confirm-remove="'+escape(r.id)+'">删除</button></div>');return;}
+    if(el.dataset.confirmRemove){if(storeArchive(records.filter(r=>r.id!==el.dataset.confirmRemove))){archive();notify('已删除本机盘例');}return;}
+    switch(action){
+    case 'bazi-details':{
+      const expanded=el.getAttribute('aria-expanded')!=='true';viewState({baziFine:expanded});
+      $('#bazi-fine').hidden=!expanded;el.setAttribute('aria-expanded',String(expanded));
+      el.firstChild.nodeValue=(expanded?'收起':'展开')+'柱内细目 ';break;
+    }
+    case 'undo-line':{
+      const previous=route.undoToken&&hashFor('chart',id,route.undoToken);
+      if(previous&&history.state?.from===previous)history.back();
+      else if(previous)navigation(previous);
+      break;
+    }
+    case 'new':navigation(pathToCast(id,true));break;
+    case 'example':case 'reset':{const token=makeDraft(id,{method:id,kind:'example',draft:fresh(id)});navigation(hashFor('cast',id,token));break;}
+    case 'catalog':openDirectory();break;
+    case 'chart-return':if(history.state?.from==='#/archive')history.back();else editChart();break;
+    case 'chart-edit':dismiss();editChart();break;
+    case 'recover-route':navigation(pathToCast(route.method||'liuyao',true),true);break;
+    case 'chart-tools':dialog('chart-tools','盘面工具','<div class="dialog-actions"><button class="btn" data-action="chart-edit">修改起盘参数</button><button class="btn" data-action="copy-result">复制文字盘</button><button class="btn" data-action="print">打印盘面</button><button class="btn" data-action="reader">本盘读法</button></div>');break;
+    case 'reader':dialog('reader','本盘读法','<p>'+escape(modeHelp[id]||'')+'</p>');break;
+    case 'knowledge-clear':$('#knowledge-query').value='';$('#knowledge-scope').value='all';knowledgeResults();break;
+    case 'copy-result':{
+      const text=chartText();
+      dialog('copy','复制文字盘','<div class="field"><label for="copy-chart-text">当前盘面</label><textarea id="copy-chart-text" rows="9" readonly>'+escape(text)+'</textarea></div><button class="btn primary" data-action="copy-chart">复制到剪贴板</button><p id="copy-info" role="status" class="hint"></p>');break;
+    }
+    case 'copy-chart':{const x=$('#copy-chart-text');x.focus();x.select();try{if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(x.value);else if(!document.execCommand('copy'))throw Error();$('#copy-info').textContent='已复制当前盘面。';}catch{$('#copy-info').textContent='已选中文本，可使用系统复制。';}break;}
+    case 'compare':compareDialog();break;
+    case 'export-file':case 'import-file':{
+      try{
+        if(action==='export-file'){if(await window.GuanxiangArchive.exportFile(records))notify('已导出盘例文件');}
+        else{const data=await window.GuanxiangArchive.importFile();if(data){const msg=mergeRecords(data);archive();notify(msg);}}
+      }catch(e){notify(e.message || '文件操作未完成');}break;
+    }
+    case 'dismiss':dismiss();break;
+    case 'archive':archive();break;
+    case 'archive-start':navigation(pathToCast(lastCast?.method||'liuyao'));break;
+    case 'archive-pending':el.setAttribute('aria-pressed',String(el.getAttribute('aria-pressed')!=='true'));filterArchive();break;
+    case 'archive-clear':$('#record-filter').value='';$('[data-action="archive-pending"]').setAttribute('aria-pressed','false');filterArchive();break;
+    case 'settings':settings();break;
+    case 'spirits':spiritManager();break;
+    case 'rule-new':ruleEditor();break;
+    case 'rule-save':commitRule();break;
+    case 'rule-example':{
+      const basis=$('#rule-basis').value,example=rules.builtins.find(x=>x.basis.endsWith(basis.endsWith('Stem')?'Stem':'Branch'));
+      ruleEdit.map=clone(example.map);if(!$('#rule-source').value.trim())$('#rule-source').value='根据'+example.name+'表编辑的自定义规则';ruleMap();break;
+    }
+    case 'profiles':showProfiles();break;
+    case 'profile-save':persistProfile();break;
+    case 'backup':backup();break;
+    case 'notion':notion();break;
+    case 'connect':case 'push':case 'pull':case 'merge':await syncAction(action);break;
+    case 'disconnect':resetSync();break;
+    case 'print':dismiss();window.print();break;
+    case 'coin-reset':edited();draft.coins=[];delete draft.lastCoins;keepFocus(recalc);break;
+    case 'coin':case 'coin-all':
+      edited();if(action==='coin-all'&&draft.coins.length===6)draft.coins=[];
+      do{if(draft.coins.length<6)castCoin();}while(action==='coin-all'&&draft.coins.length<6);
+      keepFocus(recalc);document.querySelectorAll('.coin').forEach(v=>v.classList.add('toss'));break;
+    case 'save':
+      if(!displayed||!result)return;
+      dialog('save','保存盘例','<form id="save-form"><div class="field"><label for="case-name">盘例名称</label><input id="case-name" required maxlength="120" value="'+escape(contexts.get(id)?.record?.title || (id==='liuyao'?result.base.name+' 之 '+result.changed.name:titles[id]?.[1] || result.title))+'"></div>'+metaForm({...contexts.get(id)?.record,question:draft.question,category:draft.category})+'<div class="field"><label for="case-note">其他备注</label><textarea id="case-note" maxlength="4000" rows="2">'+escape(contexts.get(id)?.record?.note||'')+'</textarea></div><p class="hint">保存当前起盘参数及显示选项，可从本机盘例档案中恢复。</p><div class="dialog-actions end"><button class="btn" type="button" data-action="dismiss">取消</button>'+(getRec(contexts.get(id)?.record?.id)?'<button class="btn" data-write="update" type="submit">更新原档</button><button class="btn primary" type="submit">另存新盘</button>':'<button class="btn primary" type="submit">保存到本机</button>')+'</div></form>');$('#case-name').focus();$('#case-name').select();break;
+    case 'copy-backup':{
+      const text=$('#backup-text');text.focus();text.select();
+      try{if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(text.value);else if(!document.execCommand('copy'))throw Error();$('#backup-info').textContent='盘例文本已复制。';}catch{$('#backup-info').textContent='已选中文本，请使用系统复制操作。';}break;
+    }
+    case 'import-backup':{
+      try{const data=JSON.parse($('#backup-text').value);if(data.format!=='guanxiang/v1'||!Array.isArray(data.records))throw Error('格式不符，请使用观象导出的盘例备份。');$('#backup-info').textContent=mergeRecords(data.records);}catch(e){$('#backup-info').textContent=e instanceof SyntaxError?'JSON 格式无效，请粘贴完整文本。':e.message;}break;
+    }
+    }
+  });
+  document.addEventListener('input',e=>{
+    if(route.page==='knowledge'&&e.target.id==='knowledge-query'){knowledgeResults();return;}
+    if(modalKind==='rule-edit'&&e.target.hasAttribute('data-map-key')){updateRulePreview();return;}
+    if(e.target.id==='method-search'){directory(e.target.value);return;}
+    if(e.target.id==='record-filter')filterArchive();
+  });
+  document.addEventListener('submit',e=>{
+    if(e.target.id==='edit-form'){
+      e.preventDefault();const key=$('#edit-id').value,title=$('#case-name').value.trim(),note=$('#case-note').value.trim();if(!title)return;
+      const old=getRec(key);if(!old)return;
+      const next={...old,...fromMetaForm(),title,note};
+      if(storeArchive(records.map(r=>r.id===key?next:r))){
+        const c=contexts.get(old.method);if(c?.record?.id===key){contexts.set(old.method,{...c,record:next,title:next.title});if(id===old.method){draft.question=next.question;draft.category=next.category;recalc();caseStatus();}}
+        archive();notify('盘例已更新');
+      }return;
+    }
+    if(e.target.id!=='save-form')return;
+    e.preventDefault();const title=$('#case-name').value.trim();
+    if(!title){$('#case-name').focus();return;}if(!result||!displayed)return;
+    const linked=getRec(contexts.get(id)?.record?.id),update=e.submitter?.dataset.write==='update';
+    if(update&&!linked){notify('原档已移除，请另存为新盘');return;}
+    const r={...(update?linked:{}),id:update?linked.id:newId(),title,...fromMetaForm(),note:$('#case-note').value.trim(),method:id,draft:clone(displayed),savedAt:new Date().toISOString()};
+    if(id==='liuyao')r.draft.spiritConfig=snapshot();
+    r.draft.question=r.question;r.draft.category=r.category;
+    if(storeArchive(update?records.map(item=>item.id===r.id?r:item):[r,...records])){
+      draft.question=r.question;draft.category=r.category;contexts.set(id,{kind:'saved',title,record:r});
+      const parent=loadState('cast',id,route.origin);if(parent)storeState('cast',id,route.origin,{...parent,recordId:r.id,kind:'saved',title:r.title});
+      calculate();saveReading();caseStatus();dismiss();notify(update?'原档已更新':'盘例已保存');
+    }
+  });
+  const pages = $('#route-pages').content;
+  const topbar = $('#app-header');
+  const routeRoot = $('#route-main');
+  const statePrefix = 'guanxiang.navigation.v1.';
+  const volatile = new Map();
+  const failedWrites=new Set();
+  let route = {page:'start'}, lastCast = null;
+  const parked = pages;
+  function changePage(name){
+    const page=byId(name+'-page');if(!page)throw Error('页面不存在');
+    if(routeRoot.firstElementChild)parked.append(routeRoot.firstElementChild);
+    routeRoot.append(page);
+    if(name==='chart')parked.append(topbar);
+    else if(!topbar.isConnected)routeRoot.before(topbar);
+    document.body.dataset.page=name;
+    document.querySelectorAll('[data-destination]').forEach(link=>{
+      if(link.dataset.destination===name)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
+    });
+  }
+  function byId(key){return document.getElementById(key)||pages.querySelector('#'+key);}
+  function stateKey(page,method,token){return statePrefix+page+'.'+method+'.'+token;}
+  function loadState(page,method,token){
+    const k=stateKey(page,method,token);
+    return failedWrites.has(k)?volatile.get(k)||null:read(k,null)||volatile.get(k)||null;
+  }
+  function storeState(page,method,token,state){
+    const k=stateKey(page,method,token),value={...state,updated:Date.now()};
+    volatile.delete(k);volatile.set(k,clone(value));
+    if(volatile.size>128){const oldest=volatile.keys().next().value;volatile.delete(oldest);failedWrites.delete(oldest);}
+    try{
+      if(localStorage.getItem(k)===null){
+        const prefix=statePrefix+page+'.', entries=Object.keys(localStorage).filter(n=>n.startsWith(prefix));
+        if(entries.length>=64){
+          entries.sort((a,b)=>(read(a,{})?.updated||0)-(read(b,{})?.updated||0));
+          for(const old of entries.slice(0,entries.length-63)){localStorage.removeItem(old);volatile.delete(old);}
+        }
+      }
+      localStorage.setItem(k,JSON.stringify(value));failedWrites.delete(k);return true;
+    }catch{if(!failedWrites.has(k))notify('本机存储不可写，这次改动仅保留在当前窗口。');failedWrites.add(k);return false;}
+  }
+  function pack(){
+    const cx=contexts.get(id)||{kind:'new'};
+    return {method:id,draft:clone(draft),kind:cx.kind||'draft',title:cx.title||'',recordId:cx.record?.id||null};
+  }
+  function stashDraft(){
+    if(route.page==='cast'&&route.method===id&&route.token)storeState('cast',id,route.token,pack());
+  }
+  function blank(key){
+    const next=fresh(key);
+    if(key==='liuyao')Object.assign(next,{name:'乾为天',moving:[],lines:[7,7,7,7,7,7],mode:'lines',layout:'video',spiritConfig:rules.normalize({...rules.defaultConfig(),custom:personalRules()})});
+    if(key==='bazi'||key==='ziwei')next.datetime='';
+    if(key==='namegrid'){next.surname='';next.given='';}
+    return next;
+  }
+  const hashFor=(page,method,token)=>'#/'+[page,method,token].filter(Boolean).join('/');
+  function makeDraft(key,payload){
+    const token=newId();storeState('cast',key,token,payload||{method:key,draft:blank(key),kind:'new'});return token;
+  }
+  function pathToCast(key,alwaysNew=false){
+    if(!alwaysNew&&lastCast?.method===key&&loadState('cast',key,lastCast.token))return hashFor('cast',key,lastCast.token);
+    const token=!alwaysNew&&draftTokens.get(key);
+    return hashFor('cast',key,token&&loadState('cast',key,token)?token:makeDraft(key));
+  }
+  const draftTokens=new Map();
+  function navigation(hash,replace=false){
+    if(hash===location.hash&&route.page!=='start')return;
+    if(!replace)stashDraft();
+    const view={gx:true,from:replace?null:location.hash};
+    if(replace)history.replaceState(view,'',hash);else history.pushState(view,'',hash);
+    restoreRoute();
+  }
+  function viewState(values){
+    history.replaceState({...history.state,gx:true,...values},'',location.href);
+  }
+  function restorePayload(data){
+    const record=data.recordId&&getRec(data.recordId);
+    contexts.set(data.method,{kind:data.kind||'draft',title:data.title||'',record:record||null});
+    activate(data.method,clone(data.draft));
+  }
+  function unavailable(reason,key){
+    route.page='unavailable';route.method=known(key)?key:'liuyao';changePage('unavailable');
+    $('#missing-reason').textContent=reason;document.title='无法打开 · 观象';
+  }
+  function restoreRoute(){
+    routeLocation=location.hash;
+    if(modal.open)dismiss();
+    const part=location.hash.slice(1).split('/').filter(Boolean),[page,method,token]=part;
+    const validToken=typeof token==='string'&&/^[A-Za-z0-9_-]{1,96}$/.test(token);
+    result=null;displayed=null;
+    if(!page||(page==='cast'&&part.length===1)){navigation(pathToCast(lastCast?.method||'liuyao'),true);return;}
+    if(page==='cast'&&part.length===2&&known(method)){navigation(pathToCast(method),true);return;}
+    route={page,method,token};
+    if((page==='archive'||page==='knowledge')&&part.length===1){
+      changePage(page);document.title=(page==='archive'?'盘例':'知识库')+' · 观象';
+      if(page==='archive')archive();else openKnowledge();
+    }else if(['cast','chart'].includes(page)&&known(method)&&part.length===3&&validToken){
+      const source=loadState(page,method,token);
+      if(source?.method!==method||!source.draft)unavailable(page==='chart'?'此设备未保留该盘面。可在原设备从盘例导出，或重新起盘。':'本机没有这份草稿，可从该门类重新起盘。',method);
+      else{
+        changePage(page);
+        try{
+          if(page==='cast'){lastCast={method,token};draftTokens.set(method,token);}
+          if(page==='chart'){route.origin=source.origin;route.undoToken=source.undoToken;}
+          restorePayload(source);
+          if(page==='chart'){
+            $('#return-chart').textContent=history.state?.from==='#/archive'?'返回盘例':'返回修改';
+            if(!result)unavailable('这份盘面无法依现有规则重算，请返回起盘核对资料。',method);
+          }
+        }catch{unavailable('本机记录无法读取，请返回起盘重新填写。',method);}
+      }
+    }else unavailable('该地址没有对应页面。',method);
+    window.scrollTo({top:0,behavior:'instant'});
+    routeRoot.querySelector('h1')?.focus({preventScroll:true});
+  }
+  function submitChart(){
+    if(route.page!=='cast'||!calculate(true))return;
+    const origin=route.token,token=newId(),data={...pack(),origin};
+    if(!storeState('chart',id,token,data))notify('本页已生成，设备存储不可写，关闭后可能无法恢复。');
+    navigation(hashFor('chart',id,token));
+  }
+  function branchChart(withUndo=false){
+    const data=pack(),origin=makeDraft(id,data),token=newId();
+    storeState('chart',id,token,{...data,origin,undoToken:withUndo?route.token:null});
+    navigation(hashFor('chart',id,token));
+  }
+  function archiveChart(record){
+    const key=record.method,data={method:key,kind:'saved',title:record.title,recordId:record.id,
+      draft:{...fresh(key),...clone(record.draft),...(key==='liuyao'?{layout:record.draft.layout||'mirror'}:{}),
+        ...(key==='bazi'&&record.draft.flowYear===undefined?{flowYear:Number(record.draft.datetime.slice(0,4))}:{}),
+        question:record.question||record.draft.question||'',category:record.category||record.draft.category||'未分类'}};
+    const origin=makeDraft(key,data),token=newId();storeState('chart',key,token,{...data,origin});
+    navigation(hashFor('chart',key,token));
+  }
+  function editChart(){
+    const data=loadState('chart',id,route.token);
+    const origin=data?.origin&&loadState('cast',id,data.origin)?data.origin:makeDraft(id,pack());
+    const hash=hashFor('cast',id,origin);
+    if(history.state?.from===hash)history.back();
+    else navigation(hash);
+  }
+  function saveReading(){
+    if(route.page==='chart'&&displayed)storeState('chart',id,route.token,{...pack(),origin:route.origin,undoToken:route.undoToken});
+  }
+  window.addEventListener('popstate',()=>{stashDraft();restoreRoute();});
+  window.addEventListener('hashchange',()=>{if(routeLocation!==location.hash)restoreRoute();});
+  let routeLocation='';
+  window.addEventListener('pagehide',stashDraft);
+  brandAndIcons();applyPrefs();restoreRoute();
+})();
