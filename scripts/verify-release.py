@@ -1,6 +1,7 @@
 """Verify all runtime bundles against the same source tree; emit SHA256SUMS on success."""
 import argparse
 import hashlib
+import json
 from collections import Counter
 import subprocess
 import tarfile
@@ -15,9 +16,13 @@ dist = cli.parse_args().dist.resolve()
 assets = (ROOT / "scripts/runtime-assets.txt").read_text().splitlines()
 if len(set(assets)) != len(assets):
     raise ValueError("运行时白名单包含重复路径")
-for name in assets:
-    if not (ROOT / name).is_file():
-        raise FileNotFoundError(name)
+version = json.loads((ROOT / "desktop/package.json").read_text())["version"]
+snapshot = ROOT / f"docs/runtime-sha256-{version}.txt"
+source_files = {name: (ROOT / name).read_bytes() for name in assets}
+source_sums = [f"{hashlib.sha256(data).hexdigest()}  {name}" for name, data in source_files.items()]
+if sorted(snapshot.read_text().splitlines()) != sorted(source_sums):
+    raise ValueError(f"运行资源与发行版 {version} 的冻结摘要不符：{snapshot.name}")
+print(f"观象 {version}：{len(assets)} 项共享资源与冻结摘要一致", flush=True)
 bundles = {
     "guanxiang-web.zip": "",
     "guanxiang-android.apk": "assets/",
@@ -55,7 +60,7 @@ def verify_tar(stream, prefix, package):
             if not member.isfile() or relative not in assets:
                 raise ValueError(f"{package.name} 运行资源出现未授权条目：{name}")
             with archive.extractfile(member) as entry:
-                if entry.read() != (ROOT / relative).read_bytes():
+                if entry.read() != source_files[relative]:
                     raise ValueError(f"{package.name} 源码不匹配：{relative}")
     check_files(found, prefix, package)
 
@@ -83,7 +88,7 @@ for filename, prefix in bundles.items():
             if archive.testzip() is not None:
                 raise ValueError(f"{filename} CRC 校验异常")
             for name in assets:
-                if archive.read(prefix + name) != (ROOT / name).read_bytes():
+                if archive.read(prefix + name) != source_files[name]:
                     raise ValueError(f"{filename} 源码不匹配：{name}")
     with package.open("rb") as source:
         digests.append(f"{hashlib.file_digest(source, 'sha256').hexdigest()}  {filename}")

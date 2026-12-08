@@ -92,10 +92,10 @@ public class Probe extends Instrumentation {
             }
             if("seed".equals(probeOptions.getString("mode"))){
                 int code=getTargetContext().getPackageManager().getPackageInfo("app.guanxiang.studio",0).versionCode;
-                if(code<1||code>4)throw new IllegalStateException("expected published baseline version code 1–4");
+                if(code<1||code>5)throw new IllegalStateException("expected published baseline version code 1–5");
                 if(code>=3){
                     check("baseline input form","document.body.dataset.page==='cast'&&document.querySelector('#inputs')");
-                    if(code==4){
+                    if(code>=4){
                         eval("document.querySelector('#cast-page [data-action=example]').click()");
                         until("document.querySelector('[data-polarity]')");
                         eval("(()=>{for(const [k,v] of [['datetime','2024-02-10T12:00'],['question','归档迁移测试，六爻本卦变卦的不同世应，保留原始占问、占时、规则和同一编号。'.repeat(3)]]){const e=document.querySelector('#f-'+k);e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))}})()");

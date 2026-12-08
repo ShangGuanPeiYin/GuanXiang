@@ -22,9 +22,9 @@ public final class SixLinesProbe extends JourneyProbe {
     }
 
     private void dateHead() throws Exception {
-        waitFor("document.querySelector('.sheet-time time').textContent.trim()==='2024-02-10 12:00'&&document.querySelector('.sheet-time').innerText.includes('北京时间')");
+        waitFor("document.querySelector('.sheet-time time').textContent.trim()==='2024年2月10日 12:00'&&document.querySelector('.sheet-time').innerText.includes('北京时间')");
         waitFor("Array.from(document.querySelectorAll('.sheet-pillars [data-pillar] strong')).map(s=>s.textContent).join('')==='甲辰丙寅甲辰庚午'&&document.querySelector('[data-void] strong').textContent==='寅卯'");
-        waitFor("document.querySelector('.sheet-lunar').innerText.includes('正月')&&document.querySelector('.six-season').innerText.includes('寅')");
+        waitFor("document.querySelector('.sheet-lunar').innerText.includes('正月')&&!document.querySelector('.six-season')");
     }
 
     private void setTextSize() throws Exception {
@@ -43,6 +43,7 @@ public final class SixLinesProbe extends JourneyProbe {
         fill("#record-filter","原版升级留存盘");
         tapInView("#archive-content .archive-load",page("chart")+"&&document.querySelector('.six-notes')");
         dateHead();
+        waitFor("document.querySelector('.paper-six.video-layout')&&document.querySelector('#sheet-layout').value==='video'");
         tapInView(".six-question summary","document.querySelector('.six-question').open");
         waitFor("document.querySelector('.six-question p').innerText.includes('归档迁移测试')");
         waitFor("document.querySelectorAll('.star-list>span').length===5&&document.querySelector('.six-notes summary').innerText.includes('另 1 项')");
@@ -52,7 +53,7 @@ public final class SixLinesProbe extends JourneyProbe {
         tapInView("a[data-destination=cast]",page("cast"));
     }
 
-    private void videoInput() throws Exception {
+    private void castMovingSheet() throws Exception {
         tapInView(".catalog-trigger","document.querySelector('dialog[open] [data-pick=liuyao]')");
         tapInView("[data-pick=liuyao]",page("cast")+"&&document.querySelector('#cast-page [data-action=new]')");
         tapInView("#cast-page [data-action=new]","document.querySelectorAll('[data-polarity]').length===6");
@@ -61,18 +62,21 @@ public final class SixLinesProbe extends JourneyProbe {
         Thread.sleep(500);
         line(0,false,false);line(1,false,false);line(2,false,false);line(2,false,true);line(2,false,false);
         line(3,true,true);line(4,true,true);line(1,true,true);line(4,false,false);
-        tapInView("#inputs button[type=submit]",page("chart")+"&&document.querySelector('.video-layout')");
+        tapInView("#inputs button[type=submit]",page("chart")+"&&document.querySelector('.mirror-layout')");
         dateHead();
-        checkSheet("video",true);
+        checkSheet("mirror",true);
         waitFor("document.querySelector('[data-hex=base] .hex-name').textContent==='火地晋'&&document.querySelector('[data-hex=changed] .hex-name').textContent==='风水涣'");
         waitFor("Array.from(document.querySelectorAll('.paper-six tr.mov')).map(r=>r.dataset.position).join('')==='542'&&Array.from(document.querySelectorAll('.paper-six tr.mov .line-state b')).map(b=>b.textContent).join('')==='×○×'");
         waitFor("(()=>{const r=(p,k)=>document.querySelector('.paper-six [data-position=\\\"'+p+'\\\"] '+k+' .role')?.textContent;return r(4,'.chart-line')==='世'&&r(1,'.chart-line')==='应'&&r(5,'.after-line')==='世'&&r(2,'.after-line')==='应'})()");
-        waitFor("document.querySelectorAll('[data-hidden-type=missing]').length===1&&document.querySelector('tr[data-position=\\\"1\\\"] .fu-column').innerText.includes('子孙')");
+        waitFor("document.querySelectorAll('[data-hidden-type=missing]').length===1&&document.querySelector('tr[data-position=\\\"1\\\"] .base-kin [data-hidden-type=missing]').innerText.includes('子孙 甲子')");
+        waitFor("(()=>{const row=document.querySelector('.mirror-layout .hidden-line').closest('tr'),base=row.querySelector('.main-kin .kin-pair').getBoundingClientRect(),fu=row.querySelector('.hidden-line .kin-pair').getBoundingClientRect();return fu.top>=base.bottom-1&&fu.bottom<=row.getBoundingClientRect().bottom+1})()");
+        waitFor("getComputedStyle(document.querySelector('.sheet-page')).backgroundColor==='rgb(255, 249, 202)'");
+        report("defaultSheet","yellow paper, 晋→涣, 子孙 甲子 under the first line");
         tapInView("[data-line-edit='0']","document.querySelector('dialog[open] .line-detail')");
         waitFor("['本爻','变爻','子孙','青龙','应'].every(s=>document.querySelector('.line-detail').innerText.includes(s))");
         back("!document.querySelector('dialog[open]')");
-        nativeSelect("sheet-layout","mirror");checkSheet("mirror",true);
-        waitFor("document.querySelector('[data-position=\\\"1\\\"] .kin-cell [data-hidden-type=missing]')&&!document.querySelector('.fu-column')");
+        nativeSelect("sheet-layout","video");checkSheet("video",true);
+        waitFor("document.querySelector('[data-position=\\\"1\\\"] .fu-column [data-hidden-type=missing]')&&getComputedStyle(document.querySelector('.sheet-page')).backgroundColor==='rgb(255, 255, 255)'");
         back(page("cast")+"&&document.querySelector('[data-motion=\\\"1\\\"]').getAttribute('aria-pressed')==='true'");
     }
 
@@ -82,7 +86,7 @@ public final class SixLinesProbe extends JourneyProbe {
         nativeSelect("f-name","乾为天");
         fill("#f-datetime",DATE);
         tapInView("#inputs button[type=submit]",page("chart")+"&&document.querySelector('.still-sheet')");
-        dateHead();checkSheet("video",false);
+        dateHead();checkSheet("mirror",false);
         waitFor("document.querySelector('.six-status').textContent.includes('静卦')&&!document.querySelector('.fu-column')&&document.querySelector('[data-hex=base] .hex-name').textContent==='乾为天'");
         tapInView("[data-line-edit='5']","document.querySelector('dialog[open] .line-detail')");
         waitFor("['本爻','变爻','世'].every(s=>document.querySelector('.line-detail').innerText.includes(s))");
@@ -125,7 +129,7 @@ public final class SixLinesProbe extends JourneyProbe {
             Thread.sleep(500);runOnMainSync(()->web=locate(a.getWindow().getDecorView()));waitFor(page("cast"));
             setTextSize();
             if("true".equals(probeOptions.getString("upgrade")))upgradedArchive();
-            videoInput();namedAndCoins();
+            castMovingSheet();namedAndCoins();
             out.putString("result","PASS device 六爻: true touch, persisted case when requested, both layouts, independent roles, calendar, hidden lines and all three inputs");
             finish(Activity.RESULT_OK,out);
         }catch(Exception e){out.putString("error",e.toString());finish(Activity.RESULT_CANCELED,out);}

@@ -91,6 +91,7 @@ try{
   }
   console.log('通过：13 门独立录入与提交，桌面每一门的实盘/关键结果均在首屏，成盘 DOM 无录入和全局导航。');
   await inputHere('liuyao');await action('new');await value('#f-datetime',dates);
+  assert.equal(await run(el('#f-layout')+'.value'),'mirror','新六爻草稿应默认黄纸镜像');
   const originalCast=await current();
   for(const [kind,n] of [['polarity',0],['polarity',1],['polarity',2],['polarity',2],['polarity',2],['motion',3],['motion',4],['motion',1],['polarity',4]])await click('[data-'+kind+'="'+n+'"]');
   await run("document.querySelector('.case-fields').open=true");await value('#f-question','合成占问·排版测试');const historyBefore=await run('history.length');
@@ -98,14 +99,29 @@ try{
   const hexNames=()=>run("[...document.querySelectorAll('.paper-six [data-hex] .hex-name')].map(e=>e.textContent)");
   assert.deepEqual(await hexNames(),['火地晋','风水涣']);assert.doesNotMatch(oldChart,/2024|排版|晋|涣/);await picture('desktop');
   assert.equal(await run("document.querySelectorAll('#result .pair,#result .hex-id,#result .hex-lines,#result .pair-arrow').length"),0);
-  assert.equal(await run("document.querySelector('.sheet-time time').textContent"),'2024-02-10 12:00');
+  assert.equal(await run(el('#sheet-layout')+'.value'),'mirror');
+  assert.equal(await run("document.querySelector('.sheet-time time').getAttribute('datetime')"),'2024-02-10T12:00+08:00');
+  assert.equal(await run("document.querySelector('.sheet-time time').textContent"),'2024年2月10日 12:00');
   assert.deepEqual(await run("[...document.querySelectorAll('.sheet-pillars strong')].map(x=>x.textContent)"),['甲辰','丙寅','甲辰','庚午','寅卯']);
+  assert.deepEqual(await run("[...document.querySelectorAll('[data-pillar] .calendar-emphasis')].map(x=>x.textContent)"),['寅','辰']);
+  assert.equal(await run("!!document.querySelector('.six-season')"),false);
+  assert.deepEqual(await run("[...document.querySelectorAll('.paper-six tbody th[scope=row]')].map(th=>[...th.children].filter(el=>el.getBoundingClientRect().width>1).map(el=>el.textContent).join(''))"),['玄武','白虎','螣蛇','勾陈','朱雀','青龙']);
+  const desktopSize=()=>run("parseFloat(getComputedStyle(document.querySelector('.paper-six .hex-name')).fontSize)");
+  const normalNameSize=await desktopSize();
+  await run("document.body.classList.add('large')");assert.ok(await desktopSize()>normalNameSize,'桌面大字须放大卦名');
+  await run("document.body.classList.remove('large')");
   assert.deepEqual(await run("[...document.querySelectorAll('.paper-six .mov')].map(x=>x.dataset.position)"),['5','4','2']);
   assert.equal(await run("document.querySelectorAll('.paper-six [data-hidden-type=missing]').length"),1);
   assert.deepEqual(await run("[...document.querySelectorAll('.paper-six [data-hex]')].map(x=>[x.scope,x.colSpan])"),[['colgroup',2],['colgroup',2]]);
   await action('chart-tools');await action('copy-result');const copiedSix=await run(el('#copy-chart-text')+'.value');
-  for(const term of ['2024-02-10 12:00','甲辰','丙寅','庚午','寅卯','阳爻','阴爻','伏神','合成占问·排版测试'])assert.ok(copiedSix.includes(term),term+' 未复制');
+  for(const term of ['2024年2月10日 12:00','甲辰','丙寅','庚午','寅卯','阳爻','阴爻','伏神','合成占问·排版测试'])assert.ok(copiedSix.includes(term),term+' 未复制');
+  assert.match(copiedSix,/父母 己未/);
+  assert.doesNotMatch(copiedSix,/父母 己未土|月建|点本卦爻线看详情/);
   await action('dismiss');
+  await cdp('Emulation.setEmulatedMedia',{media:'print'});
+  assert.equal(await run("getComputedStyle(document.querySelector('.six-line-hint')).display"),'none');
+  assert.ok(await run("document.querySelector('[data-void]').getBoundingClientRect().width>0"));
+  await cdp('Emulation.setEmulatedMedia',{media:''});
   await value('#sheet-layout','mirror','change');assert.ok(await run("document.querySelector('.paper-six.mirror-layout tr[data-position]').lastElementChild.matches('.kin-cell')"));
   await value('#sheet-layout','video','change');assert.ok(await run("document.querySelector('.paper-six.video-layout tr[data-position]').lastElementChild.matches('.drawing')"));
   await action('chart-return');await page('cast');assert.equal(await current(),originalCast);assert.equal(await run(el('#f-question')+'.value'),'合成占问·排版测试');await click('[data-polarity="2"]');
@@ -115,12 +131,33 @@ try{
   await click('[data-line-edit="3"]');await click('[data-set-line="3"][data-line-value="7"]');await page('chart');
   assert.notEqual(await current(),oldChart);assert.notDeepEqual(await hexNames(),['火地晋','风水涣']);await cdp('Page.reload');await page('chart');
   await action('undo-line');await page('chart');await wait('location.hash==='+JSON.stringify(oldChart));assert.deepEqual(await hexNames(),['火地晋','风水涣']);
-  await action('save');await value('#case-name','公开复核样例');await value('#case-note','验证笔记');await run(el('#save-form')+'.requestSubmit()');const record=(await cases())[0];assert.equal(record.title,'公开复核样例');
-  await action('chart-tools');await action('chart-edit');await page('cast');await dest('archive');await page('archive');assert.equal(await oneHeading(),1);
+  await action('save');await value('#case-name','公开复核样例');await value('#case-note','验证笔记');
+  await value('#meta-question','归档时补写的占问');await value('#meta-category','学业','change');
+  await run(el('#save-form')+'.requestSubmit()');
+  const record=(await cases())[0];assert.equal(record.title,'公开复核样例');
+  await action('save');assert.match(await text('#save-form'),/关联盘例「公开复核样例」/);
+  assert.equal(await text('#save-form .primary'),'更新此盘例');
+  await value('#case-name','取消的改名');await action('dismiss');assert.deepEqual((await cases())[0],record);
+  await action('save');await value('#case-note','更新验证笔记');await click('#save-form [data-write="update"]');
+  assert.equal((await cases()).length,1);assert.equal((await cases())[0].note,'更新验证笔记');
+  assert.equal((await cases())[0].id,record.id);
+  await action('save');await value('#case-name','单独留存的副本');
+  assert.equal(await run(el('#save-form button[type="submit"]')+'.dataset.write'),'copy');
+  await run(el('#save-form')+'.requestSubmit()');const savedCases=await cases();
+  assert.equal(savedCases.length,2);assert.notEqual(savedCases[0].id,record.id);
+  assert.equal(savedCases[0].title,'单独留存的副本');assert.equal(savedCases[1].title,record.title);
+  await action('chart-tools');await action('chart-edit');await page('cast');
+  assert.equal(await run(el('#f-question')+'.value'),'归档时补写的占问');
+  assert.equal(await run(el('#f-category')+'.value'),'学业');
+  await dest('archive');await page('archive');assert.equal(await oneHeading(),1);
   await value('#record-filter','复核');await action('archive-pending');await click('[data-open="'+record.id+'"]');await page('chart');assert.equal(await text('#return-chart'),'返回盘例');await action('chart-return');await page('archive');assert.equal(await run(el('#record-filter')+'.value'),'复核');assert.equal(await run(el('[data-action=archive-pending]')+".getAttribute('aria-pressed')"),'true');
   await action('archive-clear');assert.equal(await run(el('.archive-options')+'.open'),false);await click('.archive-options summary');await action('backup');await action('import-backup');assert.match(await text('#backup-info'),/已存在/);await action('dismiss');
   const oldCase={id:'old-bazi',title:'旧版四柱',method:'bazi',draft:{datetime:'1997-03-01T12:00',gender:'male',dayBoundary:'midnight'},note:'旧版备注'};
-  await action('backup');await value('#backup-text',JSON.stringify({format:'guanxiang/v1',records:[oldCase]}));await action('import-backup');await action('archive');await page('archive');
+  const oldCompact={...record,id:'old-compact',title:'旧版紧凑六爻',draft:{...record.draft,layout:'video'}};
+  await action('backup');await value('#backup-text',JSON.stringify({format:'guanxiang/v1',records:[oldCase,oldCompact]}));await action('import-backup');await action('archive');await page('archive');
+  await click('[data-open="old-compact"]');await page('chart');assert.equal(await run(el('#sheet-layout')+'.value'),'video');
+  await cdp('Page.reload');await page('chart');assert.equal(await run(el('#sheet-layout')+'.value'),'video');
+  await action('chart-return');await page('archive');
   await click('[data-open="old-bazi"]');await page('chart');await click('[data-bazi-view=flow]');assert.match(await text('.bazi-selection'),/1997/);await action('chart-return');await page('archive');
   await action('notion');await value('#gateway-url','http://127.0.0.1:'+gport);await value('#gateway-key','fixture-key');await action('connect');await wait("document.querySelector('[data-action=push]')&&!document.querySelector('[data-action=push]').disabled");await click('[data-upload]');await action('push');await wait("document.querySelector('#sync-message').textContent.includes('已推送')");await action('pull');await wait("document.querySelector('[data-download]')");await action('disconnect');await action('dismiss');
   assert.ok(statusHits&&remote.size);assert.doesNotMatch(await run('JSON.stringify(localStorage)'),/fixture-key/);
@@ -155,7 +192,18 @@ try{
   await inputHere('almanac');await action('example');await value('#f-datetime',dates);await value('#f-calendarView','整月对照','change');await submit();await page('chart');
   const monthRoute=await current();await click('[data-chart-date="2024-02-24"]');await page('chart');assert.notEqual(await current(),monthRoute);assert.match(await text('.info-bar'),/2024-02-24/);await back('chart');await wait('location.hash==='+JSON.stringify(monthRoute));assert.ok(await run("!!document.querySelector('[data-chart-date]')"));await action('chart-return');await page('cast');
   await inputHere('liuyao');await action('new');await value('#f-datetime',dates);await submit();await page('chart');assert.deepEqual(await hexNames(),['乾为天']);assert.equal(await text('.six-status'),'静卦');assert.equal(await run("document.querySelectorAll('.paper-six .fu-column,.paper-six .mov,.paper-six [data-hex=changed]').length"),0);assert.equal(await run("document.querySelectorAll('.paper-six .yao').length"),6);await action('chart-return');await page('cast');await click('.six-options summary');await action('spirits');assert.match(await text('#modal-content'),/神煞/);await action('rule-new');await value('#rule-name','离线测试规则');await value('#rule-source','演示');await action('rule-example');await action('rule-save');assert.match(await text('#modal-content'),/离线测试规则/);await action('dismiss');await click('#settings-btn');await action('profiles');await value('#profile-name','读盘测试');await action('profile-save');assert.match(await text('#modal-content'),/读盘测试/);await action('dismiss');
-  await click('[data-mode=coins]');await submit();await page('cast');assert.match(await text('#form-error'),/摇满/);await action('coin-all');await submit();await page('chart');await action('chart-return');await page('cast');
+  await click('[data-mode=coins]');await submit();await page('cast');assert.match(await text('#form-error'),/摇满/);
+  await action('coin');const firstCoinLine=await text('#inputs .mode-note');
+  assert.equal(await text('[data-action="coin-all"]'),'补摇余下 5 爻');await action('coin-all');
+  const sixCoins=await text('#inputs .mode-note'),lastToss=await text('.coins');
+  assert.ok(sixCoins.startsWith(firstCoinLine));assert.match(await text('#coin-progress'),/6 \/ 6/);
+  assert.equal(await run(el('[data-action="coin-all"]')+'.disabled'),true);
+  await action('coin-all');assert.equal(await text('#inputs .mode-note'),sixCoins);
+  await action('coin-reset');assert.match(await text('#coin-progress'),/0 \/ 6/);
+  await cdp('Page.reload');await page('cast');await action('coin-undo');
+  assert.equal(await text('#inputs .mode-note'),sixCoins);assert.equal(await text('.coins'),lastToss);
+  assert.match(await text('#coin-progress'),/6 \/ 6/);
+  await submit();await page('chart');await action('chart-return');await page('cast');
   await cdp('Page.navigate',{url:'http://127.0.0.1:'+port+'/#/chart/liuyao/missing-case'});await page('unavailable');assert.ok(!await run("document.querySelector('.paper-six')"));await action('recover-route');await page('cast');
   console.log('通过：无效出生、日期保护和未摇足不创建盘面，四柱/岁运、打印、神煞/方案与未知深链恢复。');
   const touch=async(selector,xFraction=.5,yFraction=.5,bring=true)=>{
@@ -184,6 +232,12 @@ try{
     const positions=await run("({first:document.querySelector('.paper-six').getBoundingClientRect().top,last:document.querySelector('.paper-six tr:last-child').getBoundingClientRect().bottom,wide:document.documentElement.scrollWidth,screen:innerWidth,height:innerHeight})");
     assert.ok(positions.wide<=width+1);if(width!==740)assert.ok(positions.last<height,width+' 六爻非完整首屏 '+JSON.stringify(positions));if(width===390)await picture('mobile');
     if(width!==740){
+      if(width===320){
+        await action('chart-return');await page('cast');
+        await run("document.querySelector('.six-options').open=true");await click('#s-allHidden');
+        await submit();await page('chart');
+        assert.equal(await run("document.querySelectorAll('.paper-six [data-hidden-type]').length"),6);
+      }
       for(const layout of ['mirror','video']){
         await value('#sheet-layout',layout,'change');
         for(const large of [false,true]){
@@ -191,16 +245,52 @@ try{
           const six=await run(`(()=>{const t=document.querySelector('.paper-six');
             const font=s=>parseFloat(getComputedStyle(document.querySelector(s)).fontSize);
             const cells=[...t.querySelectorAll('td,th')];
+            const visible=el=>el.getBoundingClientRect().width>0;
+            const ink=el=>{const range=document.createRange();range.selectNodeContents(el);return range.getBoundingClientRect()};
+            const pairProblems=[...t.querySelectorAll('.kin-pair')].filter(visible).filter(pair=>{
+              const name=pair.querySelector('.kin-name'),branch=pair.querySelector('.kin-branch');
+              const a=ink(name),b=ink(branch),cell=pair.closest('td').getBoundingClientRect();
+              return !/^.. ..$/u.test(pair.textContent)||Math.abs(a.top-b.top)>2||a.right>b.left||a.left<cell.left-1||b.right>cell.right+1;
+            }).map(pair=>pair.textContent);
+            const misplacedRoles=[...t.querySelectorAll('.drawing .role')].filter(visible).filter(role=>{
+              const bar=role.closest('td').querySelector('.yao').getBoundingClientRect(),tag=ink(role);
+              const center=(bar.top+bar.bottom)/2;
+              return tag.left<bar.right-1||center<tag.top-1||center>tag.bottom+1;
+            }).map(role=>role.textContent);
+            const misplacedHidden=[...t.querySelectorAll('[data-hidden-type]')].filter(hidden=>{
+              const row=hidden.closest('tr[data-position]');
+              const label=hidden.querySelector('.fu-kind'),item=hidden.querySelector('.kin-pair');
+              const expected=hidden.dataset.hiddenType==='missing'?'伏神':'本宫参照';
+              const box=ink(item),tag=ink(label),base=ink(row.querySelector('.main-kin .kin-pair'));
+              const position=row.getBoundingClientRect(),baseLine=row.querySelector('.chart-line .yao').getBoundingClientRect();
+              return !visible(hidden)||label.textContent!==expected||box.left<tag.right-1||
+                Math.abs(tag.bottom-box.bottom)>6||Math.min(box.top,tag.top)<Math.max(base.bottom,baseLine.bottom)-1||
+                Math.max(tag.bottom,box.bottom)>position.bottom+1;
+            }).map(hidden=>hidden.textContent);
+            const paperColor=getComputedStyle(t.closest('.sheet-page')).backgroundColor;
+            const day=document.querySelector('[data-pillar=day]').getBoundingClientRect();
+            const empty=document.querySelector('[data-void]').getBoundingClientRect();
+            const colors=[...document.querySelectorAll('[data-pillar] .calendar-emphasis,[data-void] strong')].map(x=>getComputedStyle(x).color);
             const crosses=[...t.querySelectorAll('.line-state b')].map(symbol=>{
               const range=document.createRange();range.selectNodeContents(symbol);
               const ink=range.getBoundingClientRect(),cell=symbol.closest('td').getBoundingClientRect();
               return Math.min(ink.left-cell.left,cell.right-ink.right);
             });
-            return {blocked:cells.some(c=>c.scrollWidth>c.clientWidth+1),crosses,
+            return {blocked:cells.filter(visible).some(c=>c.scrollWidth>c.clientWidth+1),crosses,pairProblems,misplacedRoles,misplacedHidden,paperColor,colors,
+              voidBelowDay:empty.top>=day.bottom-1&&Math.min(day.right,empty.right)>Math.max(day.left,empty.left),
               fonts:['.sheet-time time','.sheet-pillars strong','.kin-branch','.line-role .role','.hex-name'].map(font),
               frames:cells.some(c=>parseFloat(getComputedStyle(c).borderLeftWidth)>0)}
           })()`);
           assert.equal(six.blocked,false,width+' '+layout+' 六爻格内裁切');assert.ok(six.crosses.every(gap=>gap>=-.6),width+' 动符越格');assert.equal(six.frames,false);
+          assert.deepEqual(six.pairProblems,[],width+' '+layout+' 六亲、干支应在同行且完整可见');
+          assert.deepEqual(six.misplacedRoles,[],width+' '+layout+' 世应应在所属爻线右侧');
+          assert.deepEqual(six.misplacedHidden,[],width+' '+layout+' 伏神应在本爻下方，标识和内容都可见');
+          const [paperR,paperG,paperB]=six.paperColor.match(/\d+/g).map(Number);
+          if(layout==='mirror')assert.ok(paperR>=paperG&&paperG>paperB&&paperG>=180,'镜像应使用浅黄纸底 '+six.paperColor);
+          else assert.deepEqual([paperR,paperG,paperB],[255,255,255],'紧凑应使用白纸底');
+          assert.equal(six.voidBelowDay,true,width+' 旬空应置于第二行日柱下方');
+          assert.equal(six.colors.length,3);
+          for(const color of six.colors){const [r,g,b]=color.match(/\d+/g).map(Number);assert.ok(r<=180&&r>g&&r>b,'日期强调色须为暗红 '+color);}
           [large?18:16,large?20:18,large?16:15,large?16:15,large?23:20].forEach((min,i)=>assert.ok(six.fonts[i]>=min,width+' 六爻字号 '+i));
         }
         await run('document.body.classList.remove("large")');

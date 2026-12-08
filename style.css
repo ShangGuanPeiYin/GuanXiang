@@ -129,6 +129,24 @@ body.large .bazi-paper .stem{font-size:33px}
 .archive-options{margin:6px 0}.archive-options .archive-tools{margin-block:2px 8px}
 .archive-options .archive-tools button{border:0;border-radius:0;background:transparent;color:#315a41;text-decoration:underline;text-underline-offset:3px;min-height:44px}
 
+/* Shared ink applies across methods, including legacy selectors for individual stars and elements. */
+:where(body, body :not(svg, svg *, .brandmark)) {
+  color: var(--text-ink, #000) !important;
+}
+.calendar-emphasis { --text-ink: #861e28; }
+input::placeholder, textarea::placeholder { color: #000; opacity: 1; }
+.btn.primary, .archive-filter button[aria-pressed=true] {
+  background: #ccdfcf;
+  border-color: #77967d;
+}
+.btn.primary:hover { background: #b6d2bd; }
+#toast { background: #f1ead6; border: 1px solid #ab9771; }
+.form-error:not(:empty) {
+  padding: 5px 10px;
+  border-inline-start: 3px solid #963d31;
+  background: #f8e9e4;
+}
+
 /* 六爻案例所用的单张盘纸。只在六爻的录入和结果两个页面生效。 */
 .six-sr,body[data-page=chart][data-current-method=liuyao] #result-heading{position:absolute;width:1px;height:1px;margin:-1px;padding:0;clip-path:inset(50%);overflow:hidden;white-space:nowrap;border:0}
 body[data-page=cast][data-current-method=liuyao] :is(.cast-heading,.input-tools,.input-card){border:0;box-shadow:none}
@@ -136,9 +154,11 @@ body[data-page=cast][data-current-method=liuyao] .cast-heading{padding-block:5px
 body[data-page=cast][data-current-method=liuyao] .input-tools{padding-block:0}
 body[data-page=cast][data-current-method=liuyao] .input-card{margin-top:0}
 body[data-page=cast][data-current-method=liuyao] #inputs{padding-block:4px 14px}
-.six-time-field .field{display:flex;align-items:center;gap:12px;margin:0 0 2px}
+.six-time-field{margin-block:6px 10px}
+.six-time-field .field{display:flex;flex-flow:row wrap;align-items:center;gap:2px 12px;margin:0}
 .six-time-field label{font-size:15px;flex:none;margin:0}
-.six-time-field input{width:auto;min-width:0;flex:1;min-height:44px;padding-inline:2px;border:0;border-radius:0;background:transparent;color:#223e31;font-size:16px}
+.six-time-field .field input{width:auto;max-width:100%;min-height:44px;padding:6px 10px;border:1px solid #929c90;background:#fffefb;font-size:16px}
+#date-reading{display:block;margin-top:2px;font-size:13px;font-variant-numeric:tabular-nums}
 body[data-page=cast][data-current-method=liuyao] .seg{background:transparent;border:0;box-shadow:none;border-radius:0;margin:0;padding:0;gap:10px}
 body[data-page=cast][data-current-method=liuyao] .seg button{flex:0 1 auto;min-height:44px;padding:4px 0;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;box-shadow:none;font-size:15px}
 body[data-page=cast][data-current-method=liuyao] .seg .on{border-bottom-color:#355e45;color:#274c33}
@@ -148,64 +168,68 @@ body[data-page=cast][data-current-method=liuyao] .cast-row{grid-template-columns
 body[data-page=cast][data-current-method=liuyao] .cast-row>b{font-size:17px}
 body[data-page=cast][data-current-method=liuyao] .cast-row button{min-height:48px;border:0;border-radius:0;box-shadow:none;background:transparent}
 body[data-page=cast][data-current-method=liuyao] .cast-row .motion{font-size:16px;color:#546659}
-body[data-page=cast][data-current-method=liuyao] .cast-row .motion.on{color:#204c32;font-weight:750;text-decoration:underline;text-underline-offset:4px}
+body[data-page=cast][data-current-method=liuyao] .cast-row .motion.on{font-weight:750;background:#f3dfd7;border-radius:4px}
 body[data-page=cast][data-current-method=liuyao] .cast-row small{font-size:15px}
 body[data-page=cast][data-current-method=liuyao] .line-editor+.form-actions{margin:4px 0 8px}
 body[data-page=cast][data-current-method=liuyao] .catalog-trigger{border:0;background:none}
 body[data-page=cast][data-current-method=liuyao] .six-options{border:0;margin:0}
 .six-options>summary,.six-notes>summary,.six-question>summary{min-height:44px;align-content:center;font-size:15px;color:#35583e;cursor:pointer}
 .six-options .subsec{border:0;padding:0;margin:6px 0}
-body[data-page=chart][data-current-method=liuyao] .sheet-page{border:0;background:#fffdf7;overflow:visible}
+body[data-page=chart][data-current-method=liuyao] .sheet-page{--six-paper:#fff;border:0;background:var(--six-paper);overflow:visible}
+body[data-page=chart][data-current-method=liuyao] .sheet-page:has(.mirror-layout){--six-paper:#fff9ca}
 body[data-page=chart][data-current-method=liuyao] .sheet-bar{border:0}
 body[data-page=chart][data-current-method=liuyao] .sheet-bar .btn{border:0;border-radius:0;background:transparent!important;color:#325b43;box-shadow:none}
 body[data-page=chart][data-current-method=liuyao] .result-body{padding-top:4px}
-.sheet-time{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 17px;color:#2b4133;font-size:16px;line-height:1.5}
+.sheet-time{display:grid;gap:1px;color:#2b4133;font-size:16px;line-height:1.5}
 .sheet-time time{font-weight:650;white-space:nowrap;color:#20392a;font-variant-numeric:tabular-nums}
 .sheet-lunar strong{font-weight:550}
-.sheet-pillars{display:flex;flex-wrap:wrap;gap:1px 15px;align-items:baseline;margin-top:4px;color:#2e4637;font-size:16px;line-height:1.45}
-.sheet-pillars span{white-space:nowrap}.sheet-pillars strong{font-size:18px;font-weight:650;color:#253e2c}
-.sheet-pillars :is([data-pillar=month],[data-pillar=day],[data-void]) strong{color:#382c21;font-weight:700}
-.six-season,.six-status{font-size:15px;color:#394e3c;line-height:1.5}
-.six-season{margin:3px 0}.six-question{border:0;background:transparent;margin:3px 0;padding:0;font-size:16px;line-height:1.45;overflow-wrap:anywhere}
+.sheet-pillars{display:grid;grid-template-columns:repeat(4,max-content);gap:1px 15px;align-items:baseline;margin-top:4px;font-size:16px;line-height:1.45}
+.sheet-pillars span{white-space:nowrap}.sheet-pillars strong{font-size:18px;font-weight:650}
+.sheet-pillars [data-void]{grid-column:3;grid-row:2}
+.six-status{font-size:15px;line-height:1.5}
+.six-question{border:0;background:transparent;margin:3px 0;padding:0;font-size:16px;line-height:1.45;overflow-wrap:anywhere}
 .six-question b{margin-right:6px}.six-question p{margin:3px 0}.six-question[open]>summary span{display:none}
 .six-caption{display:flex;align-items:baseline;justify-content:space-between;margin:2px 0 3px}
 .six-status{font-weight:600}.six-caption button{min-height:44px}
 body[data-page=chart][data-current-method=liuyao] .paper-six{border:0;max-width:100%;width:100%;margin:0;border-collapse:collapse;table-layout:fixed;background:transparent}
-body[data-page=chart][data-current-method=liuyao] .paper-six.mirror-layout{background:#fff9e9}
-body[data-page=chart][data-current-method=liuyao] .paper-six.video-layout{background:#fffefb}
+body[data-page=chart][data-current-method=liuyao] .paper-six{background:var(--six-paper)}
 body[data-page=chart][data-current-method=liuyao] .paper-six :is(td,th,tr){background:transparent;border:0;border-radius:0;box-shadow:none;padding:2px 1px;text-align:center;vertical-align:middle;white-space:normal;overflow-wrap:anywhere}
 body[data-page=chart][data-current-method=liuyao] .paper-six .hex-head th{padding:4px 0 2px;font-size:16px;line-height:1.2;color:#344836}
-.paper-six .hex-head :is(small,strong,span){display:block}
+.paper-six .hex-head :is(small,strong){display:block}
 .paper-six .hex-head small{font:500 14px/1.3 var(--sans);color:#415443}
-.paper-six .hex-head .hex-name{font:650 clamp(20px,2.2vw,30px)/1.3 var(--serif);color:#243b2c;white-space:nowrap}
-.paper-six .hex-head .hex-palace{font-size:15px;font-weight:500;color:#40513f;line-height:1.3}
+.paper-six .hex-head .hex-name{font:650 clamp(20px,2.2vw,30px)/1.3 var(--serif);color:#243b2c;overflow-wrap:anywhere}
+.paper-six .hex-head .hex-palace{display:inline;font-size:14px;font-weight:500;color:#40513f;line-height:1.3}
 body[data-page=chart][data-current-method=liuyao] .paper-six .column-head th{font-size:14px;line-height:1.2;font-weight:500;color:#3b503f;padding:4px 0 5px;border-bottom:1px solid #c4c9b7}
 body[data-page=chart][data-current-method=liuyao] .paper-six tbody :is(th strong,th small,.kin-name,.kin-branch,.line-role .role,.hidden-line){font-size:16px;line-height:1.25;color:#283e30}
 body[data-page=chart][data-current-method=liuyao] .paper-six tbody th strong{font-weight:500}
 body[data-page=chart][data-current-method=liuyao] .paper-six .kin-branch{color:#3f5142}
 body[data-page=chart][data-current-method=liuyao] .paper-six .yao-mark{background:transparent;color:#7f3c29;border:0;border-radius:0;font-size:13px;font-weight:600;padding:0 2px;margin:0}
-body[data-page=chart][data-current-method=liuyao] .paper-six .drawing :is(.chart-line,.after-line){width:100%;min-width:0;min-height:48px;height:48px;border:0;border-radius:0;background:transparent;box-shadow:none;padding:0 0 7px}
+.six-line-hint{padding:4px 0;text-align:left;font-size:14px}
+body[data-page=chart][data-current-method=liuyao] .paper-six .drawing :is(.chart-line,.after-line){display:grid;grid-template-columns:minmax(0,94px) 1em;align-items:center;justify-content:center;column-gap:3px;width:100%;min-width:0;min-height:48px;height:48px;border:0;border-radius:0;background:transparent;box-shadow:none;padding:0 1px;font-size:16px}
+@media(hover:hover){body[data-page=chart][data-current-method=liuyao] .paper-six .drawing .chart-line:hover{background:#e6e7dc}}
 .paper-six .drawing .chart-line:focus-visible{outline:2px solid #735130;outline-offset:-2px}
 body[data-page=chart][data-current-method=liuyao] .paper-six .line-role .role{font-weight:700;border:0;border-radius:0;background:transparent;color:#243925;padding:0}
-body[data-page=chart][data-current-method=liuyao] .paper-six .line-role{bottom:0;line-height:17px}
-body[data-page=chart][data-current-method=liuyao] .paper-six .drawing .yao{width:85%;height:6px;max-width:94px;color:#26372b}
+body[data-page=chart][data-current-method=liuyao] .paper-six .line-role{position:static;line-height:1;white-space:nowrap}
+body[data-page=chart][data-current-method=liuyao] .paper-six .drawing .yao{width:100%;height:clamp(8px,1.2vw,15px);max-width:94px;color:#26372b}
 body[data-page=chart][data-current-method=liuyao] .video-layout .drawing .yao.moving{color:#963c25}
 body[data-page=chart][data-current-method=liuyao] .paper-six .line-state b{font-size:23px;font-weight:650;line-height:1.1;color:#953923}
 body[data-page=chart][data-current-method=liuyao] .paper-six .fu-column:empty:after{content:none}
 body[data-page=chart][data-current-method=liuyao] .paper-six :is(td.drawing,td.kin-cell){padding-inline:0}
-.paper-six .hidden-line,.paper-six .fu-branch{display:block}
+.paper-six .kin-pair{display:inline-block;white-space:nowrap}
+.paper-six .kin-pair :is(.kin-name,.kin-branch){display:inline}
+.paper-six .hidden-line{display:block}
 body[data-page=chart][data-current-method=liuyao] .paper-six .hidden-line{font-size:14px;color:#564432}
-.fu-kind{font-size:.86em;margin-right:1px;font-weight:650}
-body[data-page=chart][data-current-method=liuyao] .paper-six .pos-col{width:13%}
-body[data-page=chart][data-current-method=liuyao] .paper-six .fu-col{width:13%}
-body[data-page=chart][data-current-method=liuyao] .paper-six .glyph-col{width:18%}
-body[data-page=chart][data-current-method=liuyao] .paper-six .kin-col{width:20.5%}
-body[data-page=chart][data-current-method=liuyao] .paper-six .move-col{width:10%}
-body[data-page=chart][data-current-method=liuyao] .paper-six.with-fu .glyph-col{width:16%}
-body[data-page=chart][data-current-method=liuyao] .paper-six.with-fu .kin-col{width:16.5%}
-body[data-page=chart][data-current-method=liuyao] .paper-six.with-fu :is(.pos-col,.fu-col){width:12.5%}
-body[data-page=chart][data-current-method=liuyao] .paper-six.still-sheet .kin-col{width:32%}
-body[data-page=chart][data-current-method=liuyao] .paper-six.still-sheet .glyph-col{width:39%}
+.fu-kind{font-size:.9em;white-space:nowrap;font-weight:550}
+body[data-page=chart][data-current-method=liuyao] .paper-six .pos-col{width:12%}
+body[data-page=chart][data-current-method=liuyao] .paper-six .glyph-col{width:14.75%}
+body[data-page=chart][data-current-method=liuyao] .paper-six .kin-col{width:24.5%}
+body[data-page=chart][data-current-method=liuyao] .paper-six .move-col{width:9.5%}
+body[data-page=chart][data-current-method=liuyao] .paper-six.with-fu .pos-col{width:8%}
+body[data-page=chart][data-current-method=liuyao] .paper-six.with-fu .fu-col{width:19%}
+body[data-page=chart][data-current-method=liuyao] .paper-six.with-fu .kin-col{width:18%}
+body[data-page=chart][data-current-method=liuyao] .paper-six.with-fu .glyph-col{width:15%}
+body[data-page=chart][data-current-method=liuyao] .paper-six.with-fu .move-col{width:7%}
+body[data-page=chart][data-current-method=liuyao] .paper-six.still-sheet :is(.kin-col,.glyph-col){width:auto}
 .six-foot{display:flex;gap:5px 12px;align-items:center;flex-wrap:wrap;margin:5px 0;color:#405440;font-size:14px}
 .six-foot select{min-height:44px;font-size:15px;width:auto;border:0;border-radius:0;padding:3px 2px;color:#294c35;background:transparent}
 .six-note,.six-notes p{font-size:15px;line-height:1.6;color:#38503e}
@@ -215,13 +239,42 @@ body[data-page=chart][data-current-method=liuyao] .art-note{border:0;margin:1px 
   body[data-page=chart][data-current-method=liuyao] .paper-six tbody :is(th strong,th small,.kin-name,.kin-branch,.line-role .role){font-size:15px}
   .sheet-pillars{gap:1px 11px}.paper-six .hex-head .hex-palace{font-size:14px}
 }
+/* The mirror sheet places the hidden spirit under its own base line.
+   The compact sheet has a dedicated reference column when there is room. */
+.paper-six.mirror-layout,.paper-six.mirror-layout :is(thead,tbody,.six-line-hint){display:block}
+.paper-six.mirror-layout colgroup{display:none}
+body[data-page=chart][data-current-method=liuyao] .paper-six.mirror-layout tr{
+  display:grid;grid-template-columns:12% 24.5% 14.75% 9.5% 14.75% 24.5%;height:auto;padding:0;align-items:center
+}
+body[data-page=chart][data-current-method=liuyao] .paper-six.mirror-layout.still-sheet tr{grid-template-columns:16% 42% 42%}
+.paper-six.mirror-layout [data-hex]{grid-column:span 2}
+.paper-six.mirror-layout :is(td,th){min-width:0;width:auto!important}
+body[data-page=chart][data-current-method=liuyao] .paper-six.mirror-layout .base-kin{
+  display:grid;grid-column:1 / 4;grid-row:1 / span 2;grid-template-columns:subgrid;grid-template-rows:subgrid;
+  align-self:stretch;align-items:center;padding:0;pointer-events:none
+}
+.paper-six.mirror-layout .base-kin .main-kin{grid-row:1;grid-column:2;text-align:center;pointer-events:auto}
+.paper-six.mirror-layout .base-kin .hidden-line{grid-row:2;grid-column:1 / -1;text-align:left;padding:0 0 4px 3px;pointer-events:auto}
+.paper-six.mirror-layout tbody th{grid-row:1;grid-column:1}
+.paper-six.mirror-layout .base-kin+.drawing{grid-row:1;grid-column:3}
+@media screen and (max-width:480px){
+  .paper-six.with-fu,.paper-six.with-fu :is(thead,tbody,.six-line-hint){display:block}
+  .paper-six.with-fu :is(colgroup,.fu-heading){display:none}
+  body[data-page=chart][data-current-method=liuyao] .paper-six.with-fu tr{display:grid;grid-template-columns:12% 24.5% 14.75% 9.5% 24.5% 14.75%;height:auto;padding:0;align-items:center}
+  body[data-page=chart][data-current-method=liuyao] .paper-six.with-fu.still-sheet tr{grid-template-columns:16% 42% 42%}
+  .paper-six.with-fu [data-hex]{grid-column:span 2}
+  .paper-six.with-fu :is(td,th){min-width:0;width:auto!important}
+  body[data-page=chart][data-current-method=liuyao] .paper-six.with-fu .fu-column{grid-column:1 / 4;grid-row:2;text-align:left;padding:0 0 4px 3px}
+  .paper-six.with-fu .fu-column:empty{display:none}
+}
+@media(max-width:365px){.sheet-pillars{column-gap:4px}}
 body.large[data-page=chart][data-current-method=liuyao] .sheet-time,body.large[data-page=chart][data-current-method=liuyao] .sheet-pillars{font-size:18px}
 body.large[data-page=chart][data-current-method=liuyao] .sheet-pillars strong{font-size:20px}
-body.large[data-page=chart][data-current-method=liuyao] .paper-six tbody :is(th strong,th small,.kin-name,.kin-branch,.line-role .role,.hidden-line){font-size:16px}
-body.large[data-page=chart][data-current-method=liuyao] .paper-six .hex-name{font-size:23px}
+body.large[data-page=chart][data-current-method=liuyao] .paper-six tbody :is(th strong,th small,.kin-name,.kin-branch,.line-role .role,.hidden-line){font-size:clamp(16px,1.4vw,18px)}
+body.large[data-page=chart][data-current-method=liuyao] .paper-six .hex-name{font-size:clamp(23px,2.5vw,34px)}
 body.large[data-page=chart][data-current-method=liuyao] .paper-six .hex-palace{font-size:16px}
 body.large[data-page=chart][data-current-method=liuyao] .paper-six .line-state b{font-size:25px}
-@media print{.six-foot,.six-caption button{display:none}.six-question::details-content,.six-notes::details-content{content-visibility:visible}.six-question:has(p)>summary{display:none}.sheet-time,.sheet-pillars,.paper-six{break-inside:avoid}}
+@media print{.six-foot,.six-caption button,.paper-six .six-line-hint{display:none!important}.six-question::details-content,.six-notes::details-content{content-visibility:visible}.six-question:has(p)>summary{display:none}.sheet-time,.sheet-pillars,.paper-six{break-inside:avoid}}
 
 .six-stars{margin:4px 0;color:#324b38;font-size:15px}.six-stars .star-list{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 16px}.six-stars .star-list span{overflow-wrap:anywhere;max-width:100%}.six-stars .six-notes>summary{font-size:15px}
 @media print{.six-stars .star-list,.six-notes>summary{display:none}.six-foot:has(.move-key){display:block}.six-foot label,.six-foot select{display:none}}

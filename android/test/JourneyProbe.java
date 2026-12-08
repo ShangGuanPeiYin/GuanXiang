@@ -68,7 +68,7 @@ public class JourneyProbe extends TouchProbe {
         waitFor("document.querySelector('[data-motion=\"4\"]').getAttribute('aria-pressed')==='true'");
         String castAddress=eval("location.hash");
         tapInView("#inputs button[type=submit]",page("chart")+"&&document.querySelector('#result')?.innerText.includes('火地晋')&&document.querySelector('#result')?.innerText.includes('风水涣')");
-        waitFor("!document.querySelector('#inputs')&&!document.querySelector('[data-destination]')&&document.querySelectorAll('.video-layout tbody tr.mov').length===3");
+        waitFor("!document.querySelector('#inputs')&&!document.querySelector('[data-destination]')&&document.querySelectorAll('.mirror-layout tbody tr.mov').length===3");
         String firstChart=eval("location.hash");
         tapInView("[data-action=chart-tools]","document.querySelector('dialog[open] [data-action=print]')");
         back("!document.querySelector('dialog[open]')&&"+page("chart"));
@@ -175,7 +175,7 @@ public class JourneyProbe extends TouchProbe {
             Thread.sleep(600);
             runOnMainSync(()->web=locate(a.getWindow().getDecorView()));
             waitFor(page("cast"));waitFor(landscape?"innerWidth>innerHeight":"innerHeight>innerWidth");
-            if(getTargetContext().getPackageManager().getPackageInfo("app.guanxiang.studio",0).versionCode!=5)throw new Exception("expected versionCode 5");
+            if(getTargetContext().getPackageManager().getPackageInfo("app.guanxiang.studio",0).versionCode!=6)throw new Exception("expected versionCode 6");
             boolean inspect="pillars".equals(probeOptions.getString("mode"));
             header();
             if(!landscape){
