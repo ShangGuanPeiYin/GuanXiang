@@ -1,0 +1,41 @@
+name: Build verified Guanxiang 2.0 downloads
+on:
+  push:
+    branches: [release/v2.0.0]
+
+permissions:
+  contents: write
+
+jobs:
+  desktop-web:
+    if: github.repository == 'ShangGuanPeiYin/GuanXiang'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      RELEASE_COMMIT: 2ee1077e694c4f1f4dc4f38721711c6369da8efa
+    steps:
+      - name: Check out the public source at the release commit
+        run: |
+          git init .
+          git fetch --no-tags --depth 1 https://github.com/ShangGuanPeiYin/GuanXiang.git "$RELEASE_COMMIT"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$RELEASE_COMMIT"
+          sha256sum -c docs/runtime-sha256-2.0.0.txt
+      - name: Test and package
+        run: |
+          node --test *.test.js notion/server.test.js
+          python3 scripts/package-web.py
+          python3 desktop/build.py
+          python3 scripts/verify-release.py --desktop-web
+          (cd dist && sha256sum -c SHA256SUMS)
+      - name: Attach verified files to the matching draft only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          release="repos/$GITHUB_REPOSITORY/releases/502670658"
+          gh api "$release" | jq -e --arg ref "$RELEASE_COMMIT" '.draft and .tag_name=="v2.0.0" and .target_commitish==$ref and (.assets|length)==0'
+          cd dist
+          gh release upload v2.0.0 --repo "$GITHUB_REPOSITORY" guanxiang-web.zip Guanxiang-linux-amd64.deb Guanxiang-linux-x64.tar.gz Guanxiang-windows-x64.zip SHA256SUMS
+          gh api "$release/assets" --jq '.[] | [.digest[7:],.name] | join("  ")' > "$RUNNER_TEMP/uploaded.sha256"
+          test "$(wc -l < "$RUNNER_TEMP/uploaded.sha256")" -eq 5
+          sha256sum -c "$RUNNER_TEMP/uploaded.sha256"
