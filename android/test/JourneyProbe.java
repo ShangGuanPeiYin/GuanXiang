@@ -175,7 +175,7 @@ public class JourneyProbe extends TouchProbe {
             Thread.sleep(600);
             runOnMainSync(()->web=locate(a.getWindow().getDecorView()));
             waitFor(page("cast"));waitFor(landscape?"innerWidth>innerHeight":"innerHeight>innerWidth");
-            if(getTargetContext().getPackageManager().getPackageInfo("app.guanxiang.studio",0).versionCode!=6)throw new Exception("expected versionCode 6");
+            if(getTargetContext().getPackageManager().getPackageInfo("app.guanxiang.studio",0).versionCode!=7)throw new Exception("expected versionCode 7");
             boolean inspect="pillars".equals(probeOptions.getString("mode"));
             header();
             if(!landscape){

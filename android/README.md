@@ -2,7 +2,7 @@
 
 观象安装包适用于 Android 8.0（API 26）及以上设备。使用受支持的较新版本系统 WebView。打开 APK 即可在支持侧载的 Android 手机上安装；新版安装包需要用同一签名才能保留既有应用数据直接更新。
 
-**交付物**位于 `dist/guanxiang-android.apk`。版本 1.3.2、版本代码 6，沿用首版签名及应用包名。APK 内含网页、样式、山水图、术数引擎和许可证，通过 Android WebView 的固定 HTTPS 虚拟资源来源打开。排盘和本地档案可在飞行模式下使用。网络权限用于可选的 Notion 手动同步。用户在应用内明确连接自己的 HTTPS 网关后，WebView 放行该网关的两个 API 路径。断开时清除许可。
+**签名包构建路径**为 `dist/guanxiang-android.apk`。源码版本 2.0.0、版本代码 7，包名不变，正式发行必须使用首版签名。APK 内含网页、样式、术数引擎和许可证，通过 Android WebView 的固定 HTTPS 虚拟资源来源打开。排盘和本地档案可在飞行模式下使用。网络权限用于可选的 Notion 手动同步。用户在应用内明确连接自己的 HTTPS 网关后，WebView 放行该网关的两个 API 路径。断开时清除许可。
 
 档案中的「导出文件」「导入文件」会打开 Android 系统文档选择器。只授权用户当次选择的文件，应用不申请存储权限。导出完成后可在系统文件管理器中将 JSON 发到另一台设备；使用新设备打开观象，进入档案选择导入即可。同编号、相同内容会跳过；同编号而内容不同会另存副本。直接覆盖安装可保留同一应用数据；卸载前可先做文件备份。
 
@@ -13,6 +13,8 @@
 Android 15 将面向 API 35 的应用窗口默认延伸至系统栏。按照官方对系统栏与屏幕缺口的处理建议，原生外层在每次方向和系统窗口变化时重新计算可触区域。[Android 边到边布局与系统嵌入区说明](https://developer.android.com/develop/ui/views/layout/edge-to-edge)
 
 ## 在 Linux 上重新构建
+
+正式发版前先确认原签名文件完整且证书指纹匹配，缺失时不要运行构建脚本。
 
 需要 Python 3、JDK 17 或 21、Android SDK Platform 35 和 Build Tools 35.0.0。可用 Android Studio 的 SDK Manager 或命令行管理器安装。将下面 `--sdk` 改为实际 SDK 根目录。
 
@@ -33,11 +35,11 @@ python3 -B android/device_test.py --sdk /path/to/android-sdk --serial emulator-5
 
 竖屏从起盘页逐爻指定，按一次提交后核对火地晋之风水涣。盘面中的“更多”与系统返回共用打开弹层时的取消逻辑，再返回时恢复访问该盘的页面。修改草稿重排会获得另一个盘面地址，刷新当前地址可再次看到该次结果。八字流程另测无效出生日期与 2032 壬子流年、丁卯大运。盘例检索后打开的盘，返回时恢复原搜索和验证筛选；术语从独立知识库查找。[Android 任务与返回栈](https://developer.android.com/guide/components/activities/tasks-and-back-stack)
 
-若要检验原安装资料，先在干净的专用模拟器中运行下列序列。第一步用 1.3.0 原版保存带备注的盘例，第二步冷启动对照原记录，第三步覆盖安装本版并比较原 ID、日期、备注和全部起盘参数。
+若要检验原安装资料，先在干净的专用模拟器中运行下列序列。第一步用 1.3.2 原版保存带备注的盘例，第二步冷启动对照原记录，第三步覆盖安装本版并比较原 ID、日期、备注和全部起盘参数。
 
 ```bash
-python3 -B android/device_test.py --sdk /path/to/android-sdk --serial emulator-5596 --apk /path/to/guanxiang-1.3.0.apk --probe seed
-python3 -B android/device_test.py --sdk /path/to/android-sdk --serial emulator-5596 --apk /path/to/guanxiang-1.3.0.apk --probe seedcheck
+python3 -B android/device_test.py --sdk /path/to/android-sdk --serial emulator-5596 --apk /path/to/guanxiang-1.3.2.apk --probe seed
+python3 -B android/device_test.py --sdk /path/to/android-sdk --serial emulator-5596 --apk /path/to/guanxiang-1.3.2.apk --probe seedcheck
 python3 -B android/device_test.py --sdk /path/to/android-sdk --serial emulator-5596 --apk dist/guanxiang-android.apk --probe journey --orientation portrait --require-upgrade-seed
 ```
 

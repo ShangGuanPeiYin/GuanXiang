@@ -91,7 +91,7 @@ try{
   }
   console.log('通过：13 门独立录入与提交，桌面每一门的实盘/关键结果均在首屏，成盘 DOM 无录入和全局导航。');
   await inputHere('liuyao');await action('new');await value('#f-datetime',dates);
-  assert.equal(await run(el('#f-layout')+'.value'),'mirror','新六爻草稿应默认黄纸镜像');
+  assert.equal(await run(el('#f-layout')+'.value'),'mirror','新六爻草稿应默认白底镜像');
   const originalCast=await current();
   for(const [kind,n] of [['polarity',0],['polarity',1],['polarity',2],['polarity',2],['polarity',2],['motion',3],['motion',4],['motion',1],['polarity',4]])await click('[data-'+kind+'="'+n+'"]');
   await run("document.querySelector('.case-fields').open=true");await value('#f-question','合成占问·排版测试');const historyBefore=await run('history.length');
@@ -206,6 +206,51 @@ try{
   await submit();await page('chart');await action('chart-return');await page('cast');
   await cdp('Page.navigate',{url:'http://127.0.0.1:'+port+'/#/chart/liuyao/missing-case'});await page('unavailable');assert.ok(!await run("document.querySelector('.paper-six')"));await action('recover-route');await page('cast');
   console.log('通过：无效出生、日期保护和未摇足不创建盘面，四柱/岁运、打印、神煞/方案与未知深链恢复。');
+  await dest('tools');await page('tools');await picture('tools');
+  assert.equal(await run("document.querySelectorAll('#tools-content [data-tool]').length"),10);
+  const tool=key=>click('[data-tool="'+key+'"]');
+  await tool('mountain');await value('#mountain-angle','4.504');
+  assert.equal(await run("!!document.querySelector('[data-house]')"),false);
+  await value('#mountain-angle','90');await click('[data-house]');await page('cast');
+  assert.equal(await run(el('#f-houseSitting')+'.value'),'卯');
+  await dest('tools');await page('tools');await tool('together');await value('#multi-date',dates,'change');
+  assert.equal(await run("document.querySelectorAll('[data-multi]').length"),10);
+  await click('[data-multi="qimen"]');await page('cast');await value('#f-datetime','2024-02-10T23:59');
+  assert.match(await text('.pillar-strip'),/乙巳/);await value('#f-datetime','');
+  assert.equal(await run("!!document.querySelector('.pillar-strip')"),false);
+  await inputHere('liuyao');await action('example');await page('cast');await value('#f-datetime','2026-12-30T00:11');
+  await click('[data-term-date]');assert.equal(await run(el('#time-tools [name=year]')+'.value'),'2027');
+  await click('[data-tt-close]');await wait("!document.querySelector('#time-tools')");
+  await tool('hex');await value('#hex-search','离坤');await click('[data-gua="35"]');await page('cast');
+  assert.equal(await run("document.querySelectorAll('[data-moving][aria-pressed=true]').length"),0);
+  await back('cast');await wait("!!document.querySelector('[data-polarity]')");
+  assert.match(await text('.live-name'),/火地晋.*风水涣/);
+  await inputHere('bazi');await action('new');await page('cast');await value('#f-datetime',dates);
+  await value('#f-birthCalendar','lunar','change');await value('#f-ld','2');await value('#f-birthCalendar','solar','change');
+  assert.equal(await run(el('#f-datetime')+'.value'),'2024-02-11T12:00');
+  await value('#f-datetime','2024-02-04T16:42');await tool('solar');
+  assert.match(await text('#time-tools'),/校时跨节/);
+  await click('[data-tt-kind="apparent"]');await wait("!document.querySelector('#time-tools')");
+  assert.match(await text('#solar-note'),/真太阳时.*16:42/);
+  await tool('solar');assert.equal(await run(el('#time-tools [name=civil]')+'.value'),'2024-02-04T16:42');
+  await click('[data-tt-close]');await submit();await page('chart');
+  assert.match(await text('.birth-dates'),/真太阳时/);
+  assert.equal(await run("!!document.querySelector('.gx-insights details')"),true);
+  await action('chart-tools');await action('image');await wait("document.querySelector('#chart-preview')?.naturalWidth===1720");
+  assert.equal(await run("document.querySelector('#modal-content a[download]').href.startsWith('data:image/png;base64,')"),true);
+  await action('dismiss');
+  await action('chart-return');await page('cast');await value('#f-datetime',dates);
+  assert.equal(await text('#solar-note'),'');
+  await dest('archive');await page('archive');await value('#archive-method','bazi','change');
+  assert.equal(await run("document.querySelectorAll('.archive-row:not([hidden])').length"),1);
+  await action('review-stats');assert.match(await text('#modal-content'),/当前筛选共 1 条/);await action('dismiss');
+  await action('export-csv');
+  const csvPath=join(downloads,'观象复盘-'+new Date(Date.now()+28800000).toISOString().slice(0,10)+'.csv');
+  let csv;
+  for(let i=0;i<100;i++){try{csv=await readFile(csvPath,'utf8');break;}catch{await sleep(50);}}
+  assert.match(csv,/旧版四柱/);assert.doesNotMatch(csv,/旧版紧凑六爻/);
+  await action('archive-clear');
+  console.log('通过：工具、跨年节气、子初换日、校时溯源、历法切换、保留原稿、档案复盘。');
   const touch=async(selector,xFraction=.5,yFraction=.5,bring=true)=>{
     const pos=await run('(()=>{const e='+el(selector)+';if(!e)throw Error("missing touch element");if('+bring+')e.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});const b=e.getBoundingClientRect(),x=Math.floor(b.x+b.width*'+xFraction+'),y=Math.floor(b.y+b.height*'+yFraction+'),hit=document.elementFromPoint(x,y);return {x,y,ok:e===hit||e.contains(hit),hit:hit?.outerHTML.slice(0,90),w:b.width,h:b.height}})()');
     assert.ok(pos.ok,'触点被遮挡 '+selector+' '+JSON.stringify(pos));
@@ -240,6 +285,7 @@ try{
       }
       for(const layout of ['mirror','video']){
         await value('#sheet-layout',layout,'change');
+        if(width===390)await picture(layout==='video'?'liuyao-compact-reading':'liuyao-mirror-reading');
         for(const large of [false,true]){
           await run('document.body.classList.toggle("large",'+large+')');
           const six=await run(`(()=>{const t=document.querySelector('.paper-six');
@@ -286,11 +332,10 @@ try{
           assert.deepEqual(six.misplacedRoles,[],width+' '+layout+' 世应应在所属爻线右侧');
           assert.deepEqual(six.misplacedHidden,[],width+' '+layout+' 伏神应在本爻下方，标识和内容都可见');
           const [paperR,paperG,paperB]=six.paperColor.match(/\d+/g).map(Number);
-          if(layout==='mirror')assert.ok(paperR>=paperG&&paperG>paperB&&paperG>=180,'镜像应使用浅黄纸底 '+six.paperColor);
-          else assert.deepEqual([paperR,paperG,paperB],[255,255,255],'紧凑应使用白纸底');
+          assert.deepEqual([paperR,paperG,paperB],[255,255,255],layout+' 应使用白底');
           assert.equal(six.voidBelowDay,true,width+' 旬空应置于第二行日柱下方');
           assert.equal(six.colors.length,3);
-          for(const color of six.colors){const [r,g,b]=color.match(/\d+/g).map(Number);assert.ok(r<=180&&r>g&&r>b,'日期强调色须为暗红 '+color);}
+          for(const color of six.colors){const [r,g,b]=color.match(/\d+/g).map(Number);assert.ok(r<=80&&r===g&&r===b,'日期强调色须为深黑 '+color);}
           [large?18:16,large?20:18,large?16:15,large?16:15,large?23:20].forEach((min,i)=>assert.ok(six.fonts[i]>=min,width+' 六爻字号 '+i));
         }
         await run('document.body.classList.remove("large")');
@@ -309,8 +354,14 @@ try{
     await value('#bazi-month','11','change');assert.match(await text('.month-detail'),/小寒/);await touch('#return-chart');await page('cast');
     await touch('a[data-destination=knowledge]');await page('knowledge');await value('#knowledge-query','空结果合成');assert.equal(await run("document.querySelectorAll('[data-action=knowledge-clear]').length"),1);await touch('[data-action=knowledge-clear]');await wait("document.querySelectorAll('.knowledge-entry').length===40");await value('#knowledge-query','六十甲子');await touch('.knowledge-entry summary');assert.equal(await run("document.querySelector('.knowledge-entry[open] tbody').rows.length"),60);await touch('a[data-destination=archive]');await page('archive');
   }
+  assert.deepEqual(fail,[]);
+  console.log('通过：320/360/390 与 740×360 触摸、同屏六爻、专业盘。');
+  if(process.argv.includes('--http-only')){
+    console.log('跳过：本地文件直接起盘（--http-only）');
+  }else{
   await cdp('Page.navigate',{url:'file://'+resolve(root,'index.html')});await page('cast');await submit();await page('chart');await onlyChart();assert.equal(fail.length,0,fail.join('\n'));
-  console.log('通过：320/360/390与740×360真实触摸、同屏六爻与独立三目的地、专业盘、从本地file直接起盘。');
+  console.log('通过：本地文件直接起盘。');
+  }
 }finally{
   socket?.close();child.kill('SIGTERM');await Promise.race([new Promise(r=>child.once('exit',r)),sleep(2000)]);site.close();gateway.close();await rm(profile,{recursive:true,force:true,maxRetries:3});
 }

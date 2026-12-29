@@ -28,7 +28,7 @@ public final class MainActivity extends Activity {
         else getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
             | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
         FrameLayout safeArea = new FrameLayout(this);
-        safeArea.setBackgroundColor(0xfff6f6ef);
+        safeArea.setBackgroundColor(0xffffffff);
         safeArea.setOnApplyWindowInsetsListener((view, insets) -> {
             if (Build.VERSION.SDK_INT >= 30) {
                 Insets safe = insets.getInsets(WindowInsets.Type.systemBars()
@@ -48,7 +48,7 @@ public final class MainActivity extends Activity {
         });
         web = new WebView(this);
         backups = new BackupFiles(this,web);
-        web.setBackgroundColor(0xfff6f6ef);
+        web.setBackgroundColor(0xffffffff);
         safeArea.addView(web,new FrameLayout.LayoutParams(-1,-1));
         setContentView(safeArea);
         View decor = getWindow().getDecorView();

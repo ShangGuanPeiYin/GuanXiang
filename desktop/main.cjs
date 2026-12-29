@@ -7,7 +7,7 @@ const verify = process.argv.includes('--verify-ui');
 function createWindow() {
   const win = new BrowserWindow({
     title:'观象', width:1320, height:890, minWidth:620, minHeight:480, show:false,
-    backgroundColor:'#f6f2e8', autoHideMenuBar:true,
+    backgroundColor:'#ffffff', autoHideMenuBar:true,
     webPreferences:{nodeIntegration:false, contextIsolation:true, sandbox:true, webviewTag:false, webSecurity:true}
   });
   win.webContents.setWindowOpenHandler(()=>({action:'deny'}));

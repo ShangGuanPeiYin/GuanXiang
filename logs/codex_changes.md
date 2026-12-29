@@ -293,3 +293,12 @@
 
 - 为首次使用观象的读者重写 README.md，按实际使用场景介绍十三门、示例起盘、盘例对照、离线知识库、备份和可选同步。下载入口指向 GitHub Releases，移除本机绝对路径和历史验收数据。本次记录追加到 logs/codex_changes.md。
 - 对照原说明、界面操作名称和仓库文件核对功能、链接与示例。v1.3.2 指向 4a8aa0e，五个正式包和 SHA256SUMS 的 GitHub 附件大小及 SHA-256 均与本地一致。仅修改文档，未重新构建或运行 Android、Windows、Linux 和网页客户端。
+
+## 2026-12-29 · 观象 2.0.0 黑白界面、离线工具与盘面研读
+
+- 目标与设计：以逐爻录入、即时卦象、历法参照和独立读盘为主要路径。桌面三栏，手机单列。去除旧版纸色，采用黑白层次、下划线和文字提示。设计技能与调研链接见 docs/design-2.0.md。
+- 页面与功能：index.html、style.css、studio.css、studio.js、ui.js、systems.js 和新模块 time-tools、partners、insights 的 JS/CSS。十项工具含真太阳时、四柱反查、择日、节气、合盘、生时校对、同刻十门摘要、六十四卦、二十四山、干支速查。十三门增加可展开的专门研读表。六爻与梅花含《周易》卦辞和动爻经文。网页和桌面支持 PNG、筛选 CSV，各端支持筛选备份和复盘统计。vendor/html2canvas.min.js 与许可证来自 html2canvas 1.4.1，离线运行。
+- 评审后调整：根据 UI、功能子代理的独立检查，保留原始校时信息并显示跨节对照，修复无效日期残留、子初日界、农历改日回填、跨年节气与兼向边界。选卦另建草稿可后退，恢复本地化时间提示和示例状态。取消导致加载后知识库短暂读不到的延迟渲染规则。
+- 测试：新增 studio、insights、time-tools、partners 的 .test.js 和 scripts/test-ui.mjs 中的工具、校时、图片、归档回归。node --test *.test.js notion/server.test.js 共 82 项通过。CHROME_BIN=/usr/bin/chromium node scripts/test-ui.mjs --http-only --screenshots 通过，含 13 门示例、旧档、模拟网关、键盘和 320/360/390/740×360 触控；云端 Chromium 管理策略禁止 file 协议，明确跳过浏览器直开文件一项。另以 Playwright 验证 13 门 PNG 实际下载、39 组研读布局及 Web ZIP 通过本机 HTTP 加载后断网起卦、经文和十个工具。README.md 与 docs/ 界面截图同步更新。
+- 构建与版本：desktop/{package.json,main.cjs,build.py}、android/{AndroidManifest.xml,MainActivity.java,README.md,res/drawable/launcher.xml,test/} 更新 2.0.0 / code 7、外观与升级探针。Linux 打包修复私有工作区的目录和应用文件权限。更新 scripts/runtime-assets.txt、scripts/verify-release.py、docs/runtime-sha256-2.0.0.txt 和 dist/SHA256SUMS。Web、Linux 便携、Debian、Windows 四个发行包通过 --desktop-web 资源及校验和复核。Linux 便携包在隔离 X11 下保留沙箱实测本地文件、读盘、旧档、模拟网关通过。Windows 为 x64 PE，Debian 已查版本、架构、文件权限，未在 Windows 实机或 Debian 系统安装实测。
+- Android：JDK 21 / SDK 35 及 Build Tools 35.0.0 已验证资源编译、javac、D8、对齐、CRC、包名 app.guanxiang.studio 和版本。另在临时目录用未签名 APK 运行默认五包资源脚本，五包每包 26 项逐字节一致。云端缺少原签名，没有创建替换私钥，没有把未签名包列入发行清单。未验证签名、覆盖安装、Android 模拟器和真机。未使用实际 Notion 凭据。

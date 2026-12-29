@@ -53,6 +53,10 @@ def build(platform,cache,out):
             destination=site/name
             destination.parent.mkdir(parents=True,exist_ok=True)
             shutil.copy2(ROOT/name,destination)
+        # A private checkout may have 0600 files. The installed system app runs
+        # as an ordinary desktop user, so its public runtime must be readable.
+        for entry in appdir.rglob("*"):
+            entry.chmod(0o755 if entry.is_dir() else 0o644)
         (base/"resources"/"default_app.asar").unlink(missing_ok=True)
         if platform=="linux":
             (base/"electron").rename(base/"guanxiang-bin")
@@ -89,6 +93,8 @@ def build(platform,cache,out):
         target.chmod(0o644)
         print(target,flush=True)
 if __name__=="__main__":
+    # Stage public distributions inside a private temporary directory.
+    os.umask(0o022)
     cli=argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--platform",choices=["linux","win32","all"],default="all")
     cli.add_argument("--cache-dir",type=Path,default=Path.home()/".cache"/"guanxiang-electron")

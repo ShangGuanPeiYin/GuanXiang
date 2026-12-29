@@ -7,7 +7,6 @@ archive-tools.js
 spirits.js
 bazi-stars.js
 knowledge.js
-art/ink-mountains.webp
 vendor/lunar.js
 vendor/LUNAR-LICENSE.txt
 vendor/iztro.min.js
@@ -15,3 +14,13 @@ vendor/iztro-LICENSE
 vendor/iztro-THIRD-PARTY.txt
 vendor/metaphysics.js
 vendor/metaphysics-LICENSE
+studio.css
+studio.js
+time-tools.css
+time-tools.js
+insights.css
+insights.js
+partners.js
+partners.css
+vendor/html2canvas.min.js
+vendor/html2canvas-LICENSE

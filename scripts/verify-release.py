@@ -12,7 +12,9 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 cli = argparse.ArgumentParser(description=__doc__)
 cli.add_argument("--dist", type=Path, default=ROOT / "dist")
-dist = cli.parse_args().dist.resolve()
+cli.add_argument("--desktop-web", action="store_true", help="Verify only the three desktop packages and Web ZIP for a release without an APK.")
+args = cli.parse_args()
+dist = args.dist.resolve()
 assets = (ROOT / "scripts/runtime-assets.txt").read_text().splitlines()
 if len(set(assets)) != len(assets):
     raise ValueError("运行时白名单包含重复路径")
@@ -30,6 +32,13 @@ bundles = {
     "Guanxiang-windows-x64.zip": "Guanxiang/resources/app/site/",
     "Guanxiang-linux-amd64.deb": "opt/guanxiang/resources/app/site/",
 }
+if args.desktop_web:
+    if (dist / "guanxiang-android.apk").exists():
+        raise ValueError("分平台校验目录中存在 APK，请对完整发行包执行默认校验")
+    del bundles["guanxiang-android.apk"]
+    print("仅校验桌面与 Web 四个包，未包含 Android。", flush=True)
+
+
 def check_name(name, package):
     path = Path(name)
     if path.is_absolute() or ".." in path.parts or "\\" in name:

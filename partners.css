@@ -1,0 +1,102 @@
+#gx-partners {
+  --gp-pad:clamp(12px,4vw,28px);
+  width:min(760px,calc(100vw - 20px));
+  max-width:calc(100vw - 20px);
+  max-height:90vh;
+  max-height:calc(100dvh - max(12px,env(safe-area-inset-top)) - max(12px,env(safe-area-inset-bottom)));
+  background:#fff;
+  color:#111;
+  border:1px solid #e5e5e5;
+  border-radius:14px;
+  padding:0;
+  overscroll-behavior:contain;
+  overflow:auto;
+  font:15px/1.55 var(--sans);
+  font-variant-numeric:tabular-nums;
+}
+#gx-partners::backdrop { background:rgb(0 0 0 / .38) }
+#gx-partners .gp-head {
+  position:sticky;
+  top:0;
+  z-index:1;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  background:#fff;
+  padding:9px var(--gp-pad);
+  border-bottom:1px solid #e5e5e5;
+}
+#gx-partners :is(h2,h3,legend) { font:600 24px/1.4 var(--serif); text-wrap:balance }
+#gx-partners :is(h3,legend) { font-size:19px; padding:0; margin-bottom:8px }
+#gx-partners form { padding:18px var(--gp-pad) }
+#gx-partners .gp-fields { display:flex; flex-wrap:wrap; gap:16px 24px }
+#gx-partners fieldset {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);
+  flex:1 1 270px;
+  gap:10px;
+  border:0;
+  min-width:0;
+  max-width:100%;
+  padding:0;
+  margin:0;
+}
+#gx-partners .gp-wide { grid-column:1/-1 }
+#gx-partners label { display:grid; gap:4px; min-width:0; align-content:end; font-size:14px }
+#gx-partners :is(button,input,select,summary) {
+  min-height:44px;
+  min-width:0;
+  touch-action:manipulation;
+  scroll-margin-block:74px 10px;
+  -webkit-tap-highlight-color:rgb(0 0 0 / .08);
+}
+#gx-partners :is(button,input,select) {
+  border-radius:7px;
+  background:#fff;
+  color:#111;
+  border:1px solid #aaa;
+  padding:7px 9px;
+  font-size:16px;
+}
+#gx-partners :is(input,select) { width:100% }
+#gx-partners button { line-height:1.35; font-size:14px; font-weight:550 }
+#gx-partners [data-gp-close] { border-color:transparent }
+#gx-partners :focus-visible { outline:2px solid #111; outline-offset:2px }
+#gx-partners button:is(:hover,:active) { border-color:#111; background:#f4f4f4 }
+#gx-partners button[type=submit] { background:#111; border-color:#111; --text-ink:#fff; color:#fff }
+#gx-partners button[type=submit]:is(:hover,:active) { background:#333 }
+#gx-partners .gp-actions { display:flex; gap:10px; flex-wrap:wrap }
+#gx-partners .gp-actions button { flex:1 1 auto }
+#gx-partners p { font-size:14px; line-height:1.65; color:#555; overflow-wrap:anywhere; margin:10px 0 }
+#gx-partners p:empty { display:none }
+#gx-partners .gp-result { padding:16px var(--gp-pad) var(--gp-pad); border-top:1px solid #e5e5e5; scroll-margin-top:64px }
+#gx-partners .gp-result:empty { display:none }
+#gx-partners .gp-result:focus-visible { outline-offset:-3px }
+#gx-partners h3:not(:first-child) { margin-top:24px }
+#gx-partners summary { cursor:pointer; padding-block:10px; text-decoration:underline; text-underline-offset:3px }
+#gx-partners table { width:100%; border-collapse:collapse; text-align:center; font-size:14px }
+#gx-partners :is(th,td) { padding:9px 5px; border-bottom:1px solid #e5e5e5; text-align:center }
+#gx-partners th { font-weight:550 }
+#gx-partners thead { background:#f6f6f6 }
+#gx-partners tbody tr:hover { background:#f7f7f7 }
+#gx-partners .gp-pillars td { font:600 20px/1.5 var(--serif) }
+#gx-partners .gp-pillars :is(td,th):nth-child(4) { background:#eee }
+#gx-partners .gp-result p span, #gx-partners .gp-palace :is(th,span), #gx-partners .gp-hours thead th { white-space:nowrap }
+#gx-partners .gp-hours small { display:block; font-size:13px }
+#gx-partners .gp-hours button { min-width:46px; padding:4px 6px }
+#gx-partners .gp-hours tr:has([data-gp-current]) { background:#eee }
+@media (max-width:520px) {
+  #gx-partners { --gp-pad:12px }
+  #gx-partners .gp-result { padding-inline:6px }
+  #gx-partners .gp-result :is(h3,p,details) { margin-inline:6px }
+  #gx-partners table { font-size:13px }
+  #gx-partners :is(th,td) { padding:8px 2px }
+  #gx-partners .gp-hours :is(small,button) { font-size:12px }
+  #gx-partners .gp-hours button { padding:2px }
+  #gx-partners .gp-pillars td { font-size:17px }
+  #gx-partners .gp-hours span,#gx-partners .gp-hours b { display:inline-block; max-width:4.5em; white-space:nowrap }
+}
+@media (prefers-reduced-motion:reduce) {
+  #gx-partners button { transition:none }
+}

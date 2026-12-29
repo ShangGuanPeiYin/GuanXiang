@@ -60,6 +60,14 @@
     const palaceName = h => h.name.endsWith('宫') ? h.name : h.name+'宫';
     const four = a.palaces.flatMap(h=>[...h.majorStars,...h.minorStars].filter(s=>s.mutagen).map(s=>[s.name+'化'+s.mutagen,palaceName(h),h.heavenlyStem+h.earthlyBranch]));
     const chart={title:'紫微本命盘',subtitle:a.fiveElementsClass+' · '+a.time,
+      // Keep analysis independent of the star display filter. Never retain the
+      // astrolabe itself: a palace has a circular reference to its owner.
+      analysis:a.palaces.map(h=>({
+        name:palaceName(h),branch:h.earthlyBranch,stem:h.heavenlyStem,
+        major:h.majorStars.map(s=>s.name),minor:h.minorStars.map(s=>s.name),
+        transforms:iztro.util.getMutagensByHeavenlyStem(h.heavenlyStem),
+        cycles:[h.changsheng12,h.boshi12,h.jiangqian12,h.suiqian12]
+      })),
       facts:[fact('农历',a.lunarDate),fact('命宫',a.earthlyBranchOfSoulPalace),fact('身宫',a.earthlyBranchOfBodyPalace),fact('命主 / 身主',a.soul+' / '+a.body)],
       grid:grid12(b=>{
         const h=a.palaces.find(x=>x.earthlyBranch===b);
@@ -67,7 +75,7 @@
         return cell(palaceName(h)+' · '+h.heavenlyStem+b,[h.isBodyPalace?'身宫':'',h.majorStars.map(starText).join('　') || '无主星',support,
           p.stars==='全部星曜'?h.adjectiveStars.map(starText).join('　'):'','大限 '+h.decadal.range.join('–')+' 岁',
           p.limit==='大限与小限'?'小限 '+h.ages.join('、'):''],h.name==='命宫'||h.name==='命');
-      }),sections:[section('生年四化',four)],notes:['按公历北京时间取时，晚子时 23:00 起按次日子时处理。闰月采用'+p.leap+'。庙旺、四化与小限采用 iztro 默认星表。']};
+      }),sections:[section('生年四化',four)],notes:['按录入的公历钟面取时，晚子时 23:00 起按次日子时处理。闰月采用'+p.leap+'。庙旺、四化与小限采用 iztro 默认星表。']};
     return p.limit==='大限流年叠盘'?addYearLayers(chart,a,p):chart;
   }
   function addYearLayers(chart,astrolabe,params) {
@@ -101,6 +109,11 @@
   function qimen(t,p) {
     const a=engine.castQimenChart(t),j=a.ju;
     return {title:j.dunCn+j.ju+'局',subtitle:j.jieqi+' · '+j.yuanCn+' · 时家拆补',
+      analysis:{month:a.monthCommand.branch,palaces:a.palaces.filter(h=>h.gate).map(h=>({
+        palace:h.cn,element:elements[h.element],star:h.star.cn,starElement:elements[h.star.element],
+        gate:h.gate.cn,gateElement:elements[h.gate.element],heaven:h.heavenStem,earth:h.earthStem,
+        starState:h.relations.starSeasonalState.cn,gateState:h.relations.gateSeasonalState.cn
+      }))},
       facts:[fact('符头',j.futou),fact('日 / 时',a.dayGanzhi+' / '+a.hourGanzhi),fact('旬首',a.xunshou+'遁'+a.dunYi),fact('值符 / 值使',a.zhifu.star.cn+' / '+a.zhishi.gate.cn)],
       grid:grid9(n=>{
         const h=a.palaces.find(x=>x.index===n);
@@ -114,6 +127,9 @@
     const a=engine.castLiurenChart(t),tri=a.threeTransmissions,detail=p.detail!=='仅支神';
     const format = x=>[x.branch,detail&&((x.dunGan||'空')+'遁'),detail&&x.relative?.cn,detail&&x.general?.cn,detail&&x.isXunkong&&'旬空'].filter(Boolean).join(' · ');
     return {title:tri.courseType.cn,subtitle:'大六壬 · '+a.dayGanzhi+'日'+a.hourBranch+'时',
+      analysis:{courses:a.fourCourses.map(c=>[c.lowerStem||c.lower,c.upper]),
+        transmissions:[tri.initial,tri.middle,tri.last].map(c=>[c.branch,c.earthBranch]),
+        fuyin:a.isFuyin,fanyin:a.isFanyin},
       facts:[fact('月将',a.monthGeneral.branch+' · '+a.monthGeneral.cn),fact('旬空',a.xunkong.branches.join('')),fact('贵人',a.twelveGenerals.nobleBranch+(a.twelveGenerals.isDaytime?' · 昼贵':' · 夜贵')),fact('布将',a.twelveGenerals.forward?'顺布':'逆布')],
       grid:grid12(b=>{const i=branches.indexOf(b);return cell('地 '+b,['天 '+a.heavenPlate[i],a.twelveGenerals.plate[i].cn],a.heavenPlate[i]===tri.initial.branch)}),
       sections:[section('四课',a.fourCourses.map((c,i)=>[['一课','二课','三课','四课'][i],(c.lowerStem||c.lower)+' → '+format(c.upperDetail)])),
@@ -128,6 +144,7 @@
     const points=nums.map(n=>{index=(index+n-1)%6;return index});
     const labels=three?['一数','二数','三数']:['月宫','日宫','时宫'];
     return {title:names[index]+'落宫',subtitle:p.method+' · 六宫掌诀',facts:points.map((v,i)=>fact(labels[i],names[v])),
+      analysis:{points,three},
       grid:{columns:3,cells:names.map((s,i)=>cell(s,points.flatMap((v,j)=>v===i?[labels[j]]:[]),i===index))},
       sections:[section('顺数过程',nums.map((v,i)=>[labels[i],String(v),names[points[i]]]))],
       notes:[three?'各数均从上一落点作一数，顺数六位循环。':'大安起正月、月上起初一、日上起子时。闰月沿用同月序，农历日以零时为界。']};
@@ -177,6 +194,7 @@
     const layers=p.period==='流年与流月'?['流年','流月']:[p.period];
     const charts=layers.map(label=>({label,rows:engine.buildNineStarChart(centers[label])}));
     return {title:p.period,subtitle:'玄空紫白 · '+gzYear+'年'+l.getMonthInGanZhiExact()+'月',
+      analysis:charts.map(c=>({label:c.label,stars:square.map(n=>c.rows.find(v=>v.palace===n).star)})),
       facts:[fact('立春年',year),fact('元运',period+'运'),...layers.map(k=>fact(k+'入中',centers[k]+'星'))],
       grid:grid9(n=>{const items=charts.map(c=>c.rows.find(v=>v.palace===n));return cell(items[0].trigram+' · '+items[0].direction,
         items.map((v,i)=>charts[i].label+'　'+v.cn+' '+v.name),n===5)}),sections:[],
@@ -186,6 +204,8 @@
     const a=engine.buildBazhaiChart({birthYear:t.year,birthMonth:t.month,birthDay:t.day,birthHour:t.hour,birthMinute:t.minute,gender:p.gender,sitting:p.sitting}),h=a.house;
     const trigrams=[null,'坎','坤','震','巽','中','乾','兑','艮','离'];
     return {title:h.sitting.cn+'宅 · '+a.lifeTrigram.cn+'命',subtitle:'八宅大游年',
+      analysis:h.younian.map(v=>({direction:v.direction,trigram:v.trigram,
+        home:v.star.cn,life:a.younian.find(x=>x.trigram===v.trigram).star.cn})),
       facts:[fact('命卦',a.lifeTrigram.cn+' · '+a.lifeTrigram.groupCn),fact('坐山',p.sitting+'山 · '+h.sitting.direction),fact('朝向',h.facing.direction),fact('宅卦',h.groupCn)],
       grid:grid9(n=>{
         if(n===5)return cell('中宫',[h.sitting.cn+'宅',a.lifeTrigram.cn+'命'],true);
@@ -248,6 +268,7 @@
     const labels={heaven:'天格',human:'人格',earth:'地格',outer:'外格',total:'总格'};
     const three=['heaven','human','earth'].map(k=>elements[a.sancai[k]]).join(' · ');
     return {title:three,subtitle:'姓名五格 · 三才配置',facts:[fact('姓氏笔画',a.strokes.surname.join('、')),fact('名字笔画',a.strokes.given.join('、'))],
+      analysis:a.strokes,
       sections:[section('五格数理',Object.entries(labels).map(([k,v])=>[v,String(a.grids[k]),elements[a.gridElements[k]]]))],
       notes:['逐字输入所采用字书的笔画数。单姓、单名各依五格法补虚一。三才取天、人、地格数理之五行；此盘与日期无关。']};
   }
@@ -274,6 +295,7 @@
     const yin=[stems.indexOf(person)%2,gb%2,jiang%2,di%2];
     const descriptions=[day[0]+'日遁至'+p.earth,godNames[godIndex],monthNames[jiang],p.earth+'位'];
     return {title:day+'日 · '+p.earth+'分',subtitle:'金口诀四位课',facts:[fact('日辰',day),fact('占时',l.getTimeInGanZhi()),fact('月将',month),fact('起贵',branches[noble]+(daylight?'昼贵':'夜贵')+' · '+(forward?'顺行':'逆行'))],
+      analysis:names.map((name,i)=>({name,value:values[i],element:elementsFour[i],yin:!!yin[i]})),
       grid:{columns:2,cells:names.map((name,i)=>cell(name,[values[i],descriptions[i],(yin[i]?'阴':'阳')+elementsFour[i]]))},
       sections:[section('四位',names.map((name,i)=>[name,values[i],descriptions[i]]))],
       notes:[p.monthRule+'，'+p.dayRule+'。贵人本位顺逆布十二贵神，日干以五子元遁起人元、神干、将干。占日以 23 时换日。']};
@@ -294,15 +316,17 @@
     function countFrom(symbol){
       const start=sixteen.indexOf(symbol);
       let value=numberAt[start]||1;
+      const route=[[symbol,value]];
       if(numberAt[start]!==palaceNumber){
         for(let offset=1;offset<=16;offset++){
           const num=numberAt[(start+offset)%16];
           if(num===palaceNumber)break;
           value+=num;
+          if(num)route.push([sixteen[(start+offset)%16],num]);
         }
       }
       const general=value%10||Math.floor(value/10);
-      return {value,general,assistant:(general*3)%10};
+      return {value,general,assistant:(general*3)%10,route};
     }
     const home=countFrom(eye),guest=countFrom(opponent);
     const duty=['理天','理地','理人'][(cycle-1)%3], yuan=['甲子','丙子','戊子','庚子','壬子'][Math.floor((cycle-1)/72)];
@@ -310,6 +334,7 @@
     const generalName=n=>n===5?'杜塞':palaces[n]+n+'宫';
     const starAt=n=>[[home.general,'主大将'],[home.assistant,'主参将'],[guest.general,'客大将'],[guest.assistant,'客参将']].filter(([v])=>v===n).map(([,name])=>name);
     return {title:yuan+'元 · 阳遁'+round+'局',subtitle:'太乙岁计 · '+year+'年',
+      analysis:{home,guest},
       facts:[fact('积年',accumulated),fact('周余',cycle),fact('太乙',palaces[palaceNumber]+palaceNumber+'宫 · '+duty),fact('计神',plan)],
       grid:{columns:3,cells:[9,2,7,4,5,6,3,8,1].map(n=>cell(palaces[n]+n+'宫',[n===palaceNumber?'太乙 · '+duty:'',...(n===5?['不游中五']:starAt(n))],n===palaceNumber))},
       sections:[section('主客算与将位',[['天目',describe(eye)],['始击',describe(opponent)],['主算',String(home.value),generalName(home.general)+' / '+generalName(home.assistant)],['客算',String(guest.value),generalName(guest.general)+' / '+generalName(guest.assistant)]]),section('入局',[['元 / 纪',yuan+'元 · 第'+(Math.floor((cycle-1)/60)+1)+'纪'],['取岁',year+'年 · '+p.boundary]])],

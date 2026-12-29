@@ -70,7 +70,7 @@ public final class SixLinesProbe extends JourneyProbe {
         waitFor("(()=>{const r=(p,k)=>document.querySelector('.paper-six [data-position=\\\"'+p+'\\\"] '+k+' .role')?.textContent;return r(4,'.chart-line')==='世'&&r(1,'.chart-line')==='应'&&r(5,'.after-line')==='世'&&r(2,'.after-line')==='应'})()");
         waitFor("document.querySelectorAll('[data-hidden-type=missing]').length===1&&document.querySelector('tr[data-position=\\\"1\\\"] .base-kin [data-hidden-type=missing]').innerText.includes('子孙 甲子')");
         waitFor("(()=>{const row=document.querySelector('.mirror-layout .hidden-line').closest('tr'),base=row.querySelector('.main-kin .kin-pair').getBoundingClientRect(),fu=row.querySelector('.hidden-line .kin-pair').getBoundingClientRect();return fu.top>=base.bottom-1&&fu.bottom<=row.getBoundingClientRect().bottom+1})()");
-        waitFor("getComputedStyle(document.querySelector('.sheet-page')).backgroundColor==='rgb(255, 249, 202)'");
+        waitFor("getComputedStyle(document.querySelector('.sheet-page')).backgroundColor==='rgb(255, 255, 255)'");
         report("defaultSheet","yellow paper, 晋→涣, 子孙 甲子 under the first line");
         tapInView("[data-line-edit='0']","document.querySelector('dialog[open] .line-detail')");
         waitFor("['本爻','变爻','子孙','青龙','应'].every(s=>document.querySelector('.line-detail').innerText.includes(s))");
