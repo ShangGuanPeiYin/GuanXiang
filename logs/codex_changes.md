@@ -302,3 +302,8 @@
 - 测试：新增 studio、insights、time-tools、partners 的 .test.js 和 scripts/test-ui.mjs 中的工具、校时、图片、归档回归。node --test *.test.js notion/server.test.js 共 82 项通过。CHROME_BIN=/usr/bin/chromium node scripts/test-ui.mjs --http-only --screenshots 通过，含 13 门示例、旧档、模拟网关、键盘和 320/360/390/740×360 触控；云端 Chromium 管理策略禁止 file 协议，明确跳过浏览器直开文件一项。另以 Playwright 验证 13 门 PNG 实际下载、39 组研读布局及 Web ZIP 通过本机 HTTP 加载后断网起卦、经文和十个工具。README.md 与 docs/ 界面截图同步更新。
 - 构建与版本：desktop/{package.json,main.cjs,build.py}、android/{AndroidManifest.xml,MainActivity.java,README.md,res/drawable/launcher.xml,test/} 更新 2.0.0 / code 7、外观与升级探针。Linux 打包修复私有工作区的目录和应用文件权限。更新 scripts/runtime-assets.txt、scripts/verify-release.py、docs/runtime-sha256-2.0.0.txt 和 dist/SHA256SUMS。Web、Linux 便携、Debian、Windows 四个发行包通过 --desktop-web 资源及校验和复核。Linux 便携包在隔离 X11 下保留沙箱实测本地文件、读盘、旧档、模拟网关通过。Windows 为 x64 PE，Debian 已查版本、架构、文件权限，未在 Windows 实机或 Debian 系统安装实测。
 - Android：JDK 21 / SDK 35 及 Build Tools 35.0.0 已验证资源编译、javac、D8、对齐、CRC、包名 app.guanxiang.studio 和版本。另在临时目录用未签名 APK 运行默认五包资源脚本，五包每包 26 项逐字节一致。云端缺少原签名，没有创建替换私钥，没有把未签名包列入发行清单。未验证签名、覆盖安装、Android 模拟器和真机。未使用实际 Notion 凭据。
+
+## 2026-12-29 · 观象 2.0.0 正式附件复核
+
+- 应用源码 2ee1077 已推送并核对 main。因本地直传端点受限，在独立 release/v2.0.0 分支的 68eaf42 以 GitHub Actions 对固定源码运行测试、打包和上传，工作流 [52563066649](https://github.com/ShangGuanPeiYin/GuanXiang/actions/runs/52563066649) 成功。
+- dist/SHA256SUMS 改用托管构建的最终档案摘要，处理独立构建的时间戳差异。下载 Release 草稿的四个包和清单，五个文件均与 GitHub 公布的大小及摘要一致。重新运行 scripts/verify-release.py --desktop-web，四包每包 26 个文件均与 2.0.0 源码及冻结摘要逐字节一致，清单验证 4/4 通过。Linux 解包内容和 Windows 主程序与云端本机验证版一致。Debian 包版本、平台、执行和读取权限符合预期。Android 原签名仍不可用，保留 1.3.2 下载入口。此次仅更新发行摘要和本记录，应用资源不变。
