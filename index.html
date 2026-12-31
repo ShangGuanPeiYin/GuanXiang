@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>观象 · 五版交互原型</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>观象 · 交互原型</title>
 <meta name="robots" content="noindex,nofollow"><link rel="icon" href="data:,">
 <style>*{box-sizing:border-box}body{margin:0;color:#202329;background:#f4f5f7;font:16px system-ui,"PingFang SC","Microsoft YaHei",sans-serif}a{color:inherit;text-decoration:none}main{max-width:1680px;margin:0 auto;padding:clamp(28px,6vh,82px) 4vw 30px}
 header,footer,a,aside{display:flex;align-items:center}header,footer{justify-content:space-between;gap:16px;flex-wrap:wrap}h1{margin:0;display:flex;align-items:center;gap:16px;font-size:26px;letter-spacing:.08em}h1 span{font-size:15px;color:#6c727b;font-weight:450;border-left:1px solid #cfd4dc;padding-left:16px;letter-spacing:.04em}a{min-height:44px}aside{gap:24px}header a{font-size:15px;background:#202329;color:#fff;padding:0 21px;gap:10px;border-radius:14px}header a:hover{background:#414650}svg{width:19px;height:19px}
@@ -8,9 +8,20 @@ section a{display:block;min-width:0;transition:transform .2s}section a:hover,sec
 i{background:var(--key);color:white;width:1.78em;height:1.78em;display:grid;place-items:center;border-radius:.42em;font-style:normal;font-size:.73em}
 section svg{margin-left:auto;color:var(--key)}figure{margin:16px 0 0;background:var(--key) url('screens.png') var(--x) 63.69% / 561.54% auto no-repeat;padding-bottom:216.41%;border-radius:1.3vw;box-shadow:0 10px 25px #20263010,0 1px 4px #20263012}
 small{display:block;font-size:14px;color:#68707c;margin-top:8px}footer{color:#666d76;font-size:14px;gap:8px}footer a{color:#313944;border-bottom:1px solid #bac3cc;min-height:32px}
-@media(max-width:900px){main{max-width:620px;padding:25px 6vw}h1{font-size:23px;gap:11px}h1 span{font-size:14px;padding-left:11px}header a{font-size:14px;padding:0 13px;min-height:41px;border-radius:12px;gap:5px}section{display:flex;flex-direction:column;margin:24px 0;gap:12px}section a{border-radius:17px;background:white;padding:17px 21px 17px 82px;position:relative;box-shadow:0 2px 4px #20263007}i{position:absolute;left:18px;top:calc(50% - 23px);width:46px;height:46px;border-radius:14px;font-size:20px}section svg{position:absolute;right:20px;top:calc(50% - 10px);width:20px;height:20px}small{margin-top:3px;font-size:13px}figure{display:none}footer{font-size:13px}}@media(max-width:385px){h1 span{display:none}}</style></head>
+@media(max-width:900px){main{max-width:620px;padding:25px 6vw}h1{font-size:23px;gap:11px}h1 span{font-size:14px;padding-left:11px}header a{font-size:14px;padding:0 13px;min-height:41px;border-radius:12px;gap:5px}section{display:flex;flex-direction:column;margin:24px 0;gap:12px}section a{border-radius:17px;background:white;padding:17px 21px 17px 82px;position:relative;box-shadow:0 2px 4px #20263007}i{position:absolute;left:18px;top:calc(50% - 23px);width:46px;height:46px;border-radius:14px;font-size:20px}section svg{position:absolute;right:20px;top:calc(50% - 10px);width:20px;height:20px}small{margin-top:3px;font-size:13px}figure{display:none}footer{font-size:13px}}@media(max-width:385px){h1 span{display:none}}
+.latest{background:white;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;border-radius:18px;margin-top:34px;padding:24px 28px;box-shadow:0 2px 5px #20263005}
+.latest strong{font-size:21px;letter-spacing:.03em}
+.latest strong svg{width:30px;height:30px}
+.latest small{line-height:1.7;letter-spacing:.02em}
+.latest .go{gap:14px;display:flex;align-items:center}
+.latest a{color:#262b2e;font-size:14px}
+.latest .go a:last-child{font-weight:550;letter-spacing:.04em;background:#b22e25;color:white;padding:0 18px;border-radius:11px}
+.latest .go a:last-child:hover{background:#9d241d}
+@media(max-width:900px){.latest{margin-top:25px;padding:20px;gap:12px}.latest strong{font-size:19px}.latest small{margin-top:9px}.latest .go{justify-content:space-between;width:100%}.latest a{font-size:14px}}
+</style></head>
 <body><main>
 <header><h1>观象<span>交互原型</span></h1><a href="compare.html">五版对比<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M5 19 19 5H7m12 0v12"/></svg></a></header>
+<div class="latest"><div><strong><svg aria-hidden="true" viewBox="0 0 32 32" fill="#ce332e"><path d="M6 3H32L29 10H3ZM3 13H14L11 20H0ZM18 13H29L26 20H15ZM3 23H29L26 30H0Z"/></svg>坐标 · 新版</strong><small>点爻线切换阴阳，点圆圈标红动爻。排盘后查看本卦与变卦。</small></div><div class="go"><a href="B2.html#sample">查看示例盘</a><a href="B2.html">体验完整原型　→</a></div></div>
 <noscript><p>此预览器没有启用 JavaScript。你可以查看下方静态图，或在系统浏览器打开本页体验交互。</p></noscript>
 <section aria-label="选择原型">
 <a href="A.html" style="--key:#ac3827;--x:3.2222222222222223%"><strong><i>A</i>素问<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M5 19 19 5H7m12 0v12"/></svg></strong><small>写下所问，选法起卦</small><figure aria-hidden="true"></figure></a>
