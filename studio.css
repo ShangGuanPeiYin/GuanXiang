@@ -123,10 +123,8 @@ input,select{accent-color:#111}
 #mountain-result h3{font:700 26px var(--serif)}
 #mountain-result p{margin:8px 0}
 #mountain-result .hint{font-size:14px}
-#archive-content .archive-row,.knowledge-entry summary{padding:8px}
-#archive-content .archive-row:hover,.knowledge-entry summary:hover{background:#f8f8f8}
-.knowledge-entry p{line-height:1.9;font-size:15px}
-.knowledge-entry summary strong{font-size:16px}
+#archive-content .archive-row{padding:8px}
+#archive-content .archive-row:hover{background:#f8f8f8}
 .archive-load b,.archive-load small{overflow-wrap:anywhere}
 .sheet-page .sheet-bar{border-bottom:1px solid var(--rule);margin-bottom:12px;padding:8px 0}
 .sheet-page #save-btn{background:#111;color:white;border-radius:8px}

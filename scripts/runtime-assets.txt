@@ -6,7 +6,6 @@ systems.js
 archive-tools.js
 spirits.js
 bazi-stars.js
-knowledge.js
 vendor/lunar.js
 vendor/LUNAR-LICENSE.txt
 vendor/iztro.min.js
@@ -15,6 +14,7 @@ vendor/iztro-THIRD-PARTY.txt
 vendor/metaphysics.js
 vendor/metaphysics-LICENSE
 studio.css
+coordinates.css
 studio.js
 time-tools.css
 time-tools.js

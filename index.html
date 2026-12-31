@@ -10,33 +10,34 @@
 <link rel="stylesheet" href="time-tools.css">
 <link rel="stylesheet" href="insights.css">
 <link rel="stylesheet" href="partners.css">
+<link rel="stylesheet" href="coordinates.css">
 </head>
 <body>
 <a class="skip" href="#route-main">跳至当前页面</a>
 <div class="app-frame">
   <header id="app-header" class="app-header">
     <div class="site-sign"><span class="brandmark" aria-hidden="true"></span><strong>观象</strong></div>
-    <nav class="primary-nav" aria-label="主要页面"><a data-destination="cast" href="#/cast">起盘</a><a data-destination="archive" href="#/archive">盘例</a><a data-destination="knowledge" href="#/knowledge">知识库</a><a data-destination="tools" href="#/tools">工具</a></nav>
+    <nav class="primary-nav" aria-label="主要页面"><a data-destination="cast" href="#/cast">排盘</a><a data-destination="archive" href="#/archive">盘例</a><a data-destination="tools" href="#/tools">工具</a></nav>
     <button class="icon-btn" id="find-btn" data-action="catalog" aria-label="查找门类" title="查找门类 (Ctrl / ⌘ K)"></button>
     <button id="settings-btn" class="icon-btn" data-action="settings" aria-label="工作台设置" title="工作台设置"></button>
-  </header>
+  <button class="new-page" data-action="new-page">＋ 新建</button></header>
   <main id="route-main" tabindex="-1"></main>
 </div>
 <template id="route-pages">
   <section id="cast-page" class="cast-page">
     <aside id="sidebar" aria-label="起盘门类"><nav id="nav" aria-label="术数门类"></nav></aside>
     <div class="cast-content"><div class="cast-heading"><div><h1 id="heading" tabindex="-1"></h1><p id="hero-desc"></p></div><button class="catalog-trigger" data-action="catalog" aria-haspopup="dialog">选择门类</button></div>
-      <div class="input-card"><div class="input-tools"><span id="case-kind"></span><button data-action="new" type="button">新起一盘</button><button data-action="example" type="button">载入示例</button></div><form id="inputs"></form></div>
+      <div class="input-card"><div class="input-tools"><span id="case-kind"></span><button data-action="new" type="button">新建</button><button data-action="example" type="button">载入示例</button></div><form id="inputs"></form></div>
     </div>
     <aside id="companion" aria-label="起盘参考"></aside>
   </section>
   <section id="tools-page" class="section-page"><h1 tabindex="-1">排盘工具</h1><div id="tools-content"></div></section>
   <section id="chart-page" class="results sheet-page">
-    <div class="sheet-bar"><button id="return-chart" class="btn" data-action="chart-return">返回修改</button><div><button id="save-btn" class="btn" data-action="save">保存</button><button class="btn quiet" data-action="chart-tools" aria-haspopup="dialog">更多</button></div></div>
+    <div class="sheet-bar"><button id="return-chart" class="btn" data-action="chart-return">返回修改</button><span class="ref-title">观象 六爻排盘</span><button class="ref-more" aria-label="更多盘面工具" data-action="chart-tools" aria-haspopup="dialog"></button><div><button data-action="chart-archive" class="btn quiet">盘例</button><button id="save-btn" class="btn" data-action="save">保存</button><button class="btn quiet" data-action="chart-tools" aria-haspopup="dialog">更多</button></div></div>
     <h1 id="result-heading" tabindex="-1">盘面</h1><div id="result"></div>
   </section>
   <section id="archive-page" class="section-page"><h1 tabindex="-1">盘例</h1><div id="archive-content"></div></section>
-  <section id="knowledge-page" class="section-page"><h1 tabindex="-1">知识库</h1><div id="knowledge-content"></div></section>
+
   <section id="unavailable-page" class="section-page missing-page"><h1 tabindex="-1">无法打开此页</h1><p id="missing-reason"></p><button class="btn primary" data-action="recover-route">返回起盘</button></section>
 </template>
 <dialog id="modal" aria-labelledby="modal-title"><div class="dialog-head"><h2 id="modal-title"></h2><button class="icon-btn" data-action="dismiss" aria-label="关闭对话框"></button></div><div id="modal-content"></div></dialog>
@@ -50,11 +51,200 @@
 <script src="systems.js"></script>
 <script src="archive-tools.js"></script>
 <script src="bazi-stars.js"></script>
-<script src="knowledge.js"></script>
+
 <script src="time-tools.js"></script>
 <script src="insights.js"></script>
 <script src="partners.js"></script>
 <script src="vendor/html2canvas.min.js"></script>
 <script src="studio.js"></script>
+<template id="license"><pre>LUNAR-LICENSE.txt
+MIT License
+
+Copyright (c) 2018 6tail
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the &quot;Software&quot;), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+html2canvas-LICENSE
+Copyright (c) 2012 Niklas von Hertzen
+
+Permission is hereby granted, free of charge, to any person
+obtaining a copy of this software and associated documentation
+files (the &quot;Software&quot;), to deal in the Software without
+restriction, including without limitation the rights to use,
+copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE.
+
+iztro-LICENSE
+MIT License
+
+Copyright (c) 2023 All Contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the &quot;Software&quot;), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+iztro-THIRD-PARTY.txt
+
+==== dayjs 1.11.10 ====
+MIT License
+
+Copyright (c) 2018-present, iamkun
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the &quot;Software&quot;), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+==== i18next 23.5.1 ====
+The MIT License (MIT)
+
+Copyright (c) 2023 i18next
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the &quot;Software&quot;), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+==== lunar-lite 0.2.8 ====
+MIT License
+
+Copyright (c) 2023 Sylar
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the &quot;Software&quot;), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+==== lunar-typescript 1.8.6 ====
+MIT License
+
+Copyright (c) 2020 6tail
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the &quot;Software&quot;), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+metaphysics-LICENSE
+MIT License
+
+Copyright (c) 2024-2026 qilaidev
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the &quot;Software&quot;), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+</pre></template>
 <script src="ui.js"></script>
 </body></html>

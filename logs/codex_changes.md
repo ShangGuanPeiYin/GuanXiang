@@ -307,3 +307,11 @@
 
 - 应用源码 2ee1077 已推送并核对 main。因本地直传端点受限，在独立 release/v2.0.0 分支的 68eaf42 以 GitHub Actions 对固定源码运行测试、打包和上传，工作流 [52563066649](https://github.com/ShangGuanPeiYin/GuanXiang/actions/runs/52563066649) 成功。
 - dist/SHA256SUMS 改用托管构建的最终档案摘要，处理独立构建的时间戳差异。下载 Release 草稿的四个包和清单，五个文件均与 GitHub 公布的大小及摘要一致。重新运行 scripts/verify-release.py --desktop-web，四包每包 26 个文件均与 2.0.0 源码及冻结摘要逐字节一致，清单验证 4/4 通过。Linux 解包内容和 Windows 主程序与云端本机验证版一致。Debian 包版本、平台、执行和读取权限符合预期。Android 原签名仍不可用，保留 1.3.2 下载入口。此次仅更新发行摘要和本记录，应用资源不变。
+
+## 2026-12-31 · 观象 2.1.0 坐标起卦与 Android 安装包
+
+- 为落实交互原型，更新 index.html、ui.js、coordinates.css、style.css、studio.css 和 scripts/runtime-assets.txt。排盘、盘例、工具三项导航，发行包移除知识库。六爻直接点爻切换阴阳，另点圆点标动爻，红色提示，排盘后再并列本卦与变卦。底部只留保存。默认用当前时间，示例按需载入，神煞走实际规则。保留盘例存储、导入导出与可选同步。
+- README.md、DESIGN.md、SYSTEMS.md、android/README.md 和 docs/ 的界面截图同步更新。AndroidManifest.xml、launcher.xml、android/test/、desktop/main.cjs、desktop/package.json 和 scripts/test-ui.mjs 同步版本和验收路径。版本为 2.1.0，Android versionCode 8。记录 docs/runtime-sha256-2.1.0.txt 与 dist/SHA256SUMS。
+- node --test *.test.js notion/server.test.js 全部 82 项通过。Chromium 下 node scripts/test-ui.mjs --http-only 通过，覆盖 13 门、六爻编辑和存档、旧版导入、工具、模拟网关与 320、360、390、740×360 触屏。另实测手机及桌面保存重读。受管理策略限制，未做 Chromium 的 file 协议直开；未使用真实 Notion 账号。
+- 五包均已重建，python3 scripts/verify-release.py 核对每包 26 项资源和冻结版本摘要通过，sha256sum -c SHA256SUMS 五项通过。Linux 便携版在隔离 X11 会话下保留沙箱实测启动、读盘、导入与模拟网关通过。Windows 已验 CRC、x64 PE 和版本，Debian 已验架构、内容、权限与版本。未实测 Windows 运行和 Debian 系统安装。
+- 用户原签名已遗失，本次沿用 2.0.0 开发测试包签名，包名 app.guanxiang.studio，签名密钥保留在本地。APK 的 v2/v3 签名、证书、对齐、包名、版本与资源均通过校验。以两版测试 APK 的解包内容离线测试同源盘例与备注迁移通过，未在 Android 真机或模拟器实测覆盖安装。旧签名用户须先导出确认备份，再卸载重装并导入。

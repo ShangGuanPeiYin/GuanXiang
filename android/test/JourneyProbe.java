@@ -22,14 +22,22 @@ public class JourneyProbe extends TouchProbe {
     protected void line(int i,boolean motion,boolean on) throws Exception {
         String sel="[data-"+(motion?"motion":"polarity")+"='"+i+"']";
         String control="document.querySelector("+JSONObject.quote(sel)+")";
-        tap(sel,motion?control+".getAttribute('aria-pressed')==='"+on+"'":
+        tapInView(sel,motion?control+".getAttribute('aria-pressed')==='"+on+"'":
                 control+".getAttribute('aria-label').includes('当前"+(on?"阳":"阴")+"')");
     }
+    protected void startSix() throws Exception {
+        String add = "true".equals(eval("document.querySelector('.new-page')?.offsetWidth>0"))
+            ? ".new-page" : "#cast-page [data-action=new]";
+        String previous=eval("location.hash");
+        tapInView(add,page("cast")+"&&location.hash!=="+previous+"&&document.querySelectorAll('[data-polarity]').length===6");
+        waitFor("!document.querySelector('.ref-matrix,[data-hex=changed]')&&!document.querySelector('#inputs').innerText.includes('变卦')");
+    }
     private void header() throws Exception {
+        waitFor("Array.from(document.querySelectorAll('.primary-nav a')).map(a=>a.dataset.destination).join(',')==='cast,archive,tools'");
         tapInView("#settings-btn","document.querySelector('dialog[open]')");
         back("!document.querySelector('dialog[open]')");
-        tapInView(".catalog-trigger","document.querySelector('dialog[open] [data-pick=bazi]')");
-        waitFor("!document.querySelector('dialog [data-action=knowledge-all]')");
+        tapInView("#inputs [data-action=catalog]","document.querySelector('dialog[open] [data-pick=bazi]')");
+        waitFor("document.querySelectorAll('dialog[open] [data-pick]').length===13");
         tap("button[data-action=dismiss]","!document.querySelector('dialog[open]')");
     }
     private void archive() throws Exception {
@@ -49,28 +57,26 @@ public class JourneyProbe extends TouchProbe {
             waitFor("document.querySelector('#return-chart').innerText.includes('盘例')");
             back(page("archive")+"&&document.querySelector('#record-filter').value==='原版升级留存盘'&&document.querySelector('[data-action=archive-pending]').getAttribute('aria-pressed')==='true'&&document.querySelector('.archive-options').open");
         }
-        tapInView("a[data-destination=knowledge]",page("knowledge"));
-        fill("#knowledge-query","小运");
-        waitFor("document.querySelector('.knowledge-entry summary')?.innerText.includes('小运')");
-        tapInView(".knowledge-entry summary","document.querySelector('.knowledge-entry[open] .source-list')");
+        tapInView("a[data-destination=tools]",page("tools"));
+        waitFor("document.querySelectorAll('#tools-content [data-tool]').length===10");
+        tapInView("#tools-content [data-tool=hex]","document.querySelectorAll('#hex-results [data-gua]').length===64");
+        back("!document.querySelector('dialog[open]')");
         tapInView("a[data-destination=cast]",page("cast"));
     }
     private void cast() throws Exception {
-        tapInView(".catalog-trigger","document.querySelector('dialog[open] [data-pick=liuyao]')");
-        tapInView("[data-pick=liuyao]","document.querySelector('#cast-page [data-action=new]')");
-        tapInView("#cast-page [data-action=new]",page("cast")+"&&document.querySelectorAll('[data-polarity]').length===6");
+        startSix();
         waitFor("Array.from(document.querySelectorAll('[data-polarity]')).every(e=>e.getAttribute('aria-label').includes('当前阳'))");
-        eval("document.querySelector('.line-editor').scrollIntoView({block:'center',behavior:'instant'})");
+        eval("document.querySelector('.b-lines').scrollIntoView({block:'center',behavior:'instant'})");
         Thread.sleep(500);
-        waitFor("Array.from(document.querySelectorAll('.cast-row button')).every(e=>{const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.left+r.width*.52,r.top+r.height*.27))})");
+        waitFor("Array.from(document.querySelectorAll('.b-row button')).every(e=>{const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.left+r.width*.52,r.top+r.height*.27))})");
         line(0,false,false);line(1,false,false);line(2,false,false);line(2,false,true);line(2,false,false);
         line(3,true,true);line(4,true,true);line(1,true,true);line(4,false,false);
         waitFor("document.querySelector('[data-motion=\"4\"]').getAttribute('aria-pressed')==='true'");
         String castAddress=eval("location.hash");
         tapInView("#inputs button[type=submit]",page("chart")+"&&document.querySelector('#result')?.innerText.includes('火地晋')&&document.querySelector('#result')?.innerText.includes('风水涣')");
-        waitFor("!document.querySelector('#inputs')&&!document.querySelector('[data-destination]')&&document.querySelectorAll('.mirror-layout tbody tr.mov').length===3");
+        waitFor("!document.querySelector('#inputs')&&!document.querySelector('[data-destination]')&&document.querySelectorAll('.ref-matrix tbody tr.mov').length===3");
         String firstChart=eval("location.hash");
-        tapInView("[data-action=chart-tools]","document.querySelector('dialog[open] [data-action=print]')");
+        tapInView(".ref-more","document.querySelector('dialog[open] [data-action=print]')");
         back("!document.querySelector('dialog[open]')&&"+page("chart"));
         back(page("cast")+"&&location.hash==="+castAddress);
         waitFor("Array.from(document.querySelectorAll('[data-motion]')).filter(e=>e.getAttribute('aria-pressed')==='true').map(e=>e.dataset.motion).join(',')==='4,3,1'");
@@ -109,7 +115,7 @@ public class JourneyProbe extends TouchProbe {
         throw new Exception("native option unavailable: "+id+" / "+option);
     }
     private void printSelection() throws Exception {
-        tapInView("[data-action=chart-tools]","document.querySelector('dialog[open] [data-action=print]')");
+        tapInView(".sheet-bar>div [data-action=chart-tools]","document.querySelector('dialog[open] [data-action=print]')");
         tapInView("dialog[open] [data-action=print]","true");
         String expected="com.android.printspooler";
         boolean opened=false;
@@ -141,7 +147,7 @@ public class JourneyProbe extends TouchProbe {
         waitFor("Array.from("+board+".querySelectorAll('tbody .stem')).map(e=>e.textContent).join('')==='壬丁甲丙甲庚子卯辰寅辰午'");
     }
     private void fourPillars(boolean inspect) throws Exception {
-        tapInView(".catalog-trigger","document.querySelector('dialog[open] [data-pick=bazi]')");
+        tapInView("#inputs [data-action=catalog]","document.querySelector('dialog[open] [data-pick=bazi]')");
         tapInView("[data-pick=bazi]",page("cast")+"&&document.querySelector('#f-flowYear')");
         fill("#f-datetime","");
         String form=eval("location.hash");
@@ -175,7 +181,7 @@ public class JourneyProbe extends TouchProbe {
             Thread.sleep(600);
             runOnMainSync(()->web=locate(a.getWindow().getDecorView()));
             waitFor(page("cast"));waitFor(landscape?"innerWidth>innerHeight":"innerHeight>innerWidth");
-            if(getTargetContext().getPackageManager().getPackageInfo("app.guanxiang.studio",0).versionCode!=7)throw new Exception("expected versionCode 7");
+            if(getTargetContext().getPackageManager().getPackageInfo("app.guanxiang.studio",0).versionCode!=8)throw new Exception("expected versionCode 8");
             boolean inspect="pillars".equals(probeOptions.getString("mode"));
             header();
             if(!landscape){
@@ -190,7 +196,7 @@ public class JourneyProbe extends TouchProbe {
                 fourPillars(inspect);
             }
             String scope=inspect?"six-column chart, native year/period/month lists, unchanged natal pillars":
-                landscape?"horizontal navigation":"vertical navigation, Liuyao, Bazi, previous archive and knowledge";
+                landscape?"horizontal navigation":"vertical navigation, Liuyao, Bazi, archive and tools";
             out.putString("result","PASS Android touch and hardware BACK, "+scope);
             finish(Activity.RESULT_OK,out);
         }catch(Exception error){out.putString("error",error.toString());finish(Activity.RESULT_CANCELED,out);}

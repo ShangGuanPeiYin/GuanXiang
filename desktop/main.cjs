@@ -28,7 +28,8 @@ function createWindow() {
       if(typeof GuanxiangArchive.compare!=='function')throw Error('盘例比较模块未加载');
       const scripts=[...document.scripts].map(n=>n.getAttribute('src'));
       if(scripts.indexOf('spirits.js')<0||scripts.indexOf('spirits.js')>=scripts.indexOf('core.js'))throw Error('神煞库载入顺序有误');
-      if(GuanxiangKnowledge.search('小运','bazi').length<1||!GuanxiangKnowledge.search('六十甲子').some(e=>e.table?.rows.length===60))throw Error('离线知识库未加载');
+      const destinations=[...document.querySelectorAll('.primary-nav [data-destination]')].map(link=>link.dataset.destination);
+      if(destinations.join('/')!=='cast/archive/tools'||scripts.includes('knowledge.js'))throw Error('工作台导航或脚本清单有误');
       if(!BaziStars.evaluate({pillars:['甲辰','丙寅','辛酉','甲午'],columns:['甲寅']})[0].some(x=>x.id==='noble'))throw Error('八字柱神煞未加载');
       if(ShuSpirits.defaultConfig().enabled.length!==5)throw Error('旧版神煞规则数有误');
       if(!document.querySelector('[data-method="liuyao"]')||document.querySelectorAll('[data-method]').length!==13)throw Error('门类入口数有误');
@@ -55,21 +56,28 @@ function createWindow() {
         if(!chart.includes('火地晋')||!chart.includes('风水涣')||document.querySelector('#inputs,[data-destination]'))throw Error('归档独立盘面未恢复');
         select('#return-chart').click();await waitFor('archive');
         select('[data-open="'+id+'"]').click();page('chart');
-        for(const type of ['video','mirror']){
-          select('[data-action="chart-tools"]').click();select('[data-action="chart-edit"]').click();await waitFor('cast');
-          const option=select('#f-layout');option.value=type;option.dispatchEvent(new Event('change',{bubbles:true}));
-          const showHidden=select('#s-showHidden').checked;select('#inputs').requestSubmit();page('chart');
-          const table=select('.paper-six');
-          if(!!table.querySelector('.fu-column')!==(type==='video'&&showHidden))throw Error('六爻盘式切换失败');
-          const names=[...table.querySelectorAll('thead th[data-hex] .hex-name')].map(el=>el.textContent);
-          if(names.join('/')!=='火地晋/风水涣'||table.tBodies[0].rows.length!==6)throw Error('六爻本变列头或六行未对齐');
-          if(document.querySelector('#result .pair,#result .hex-id,#result .hex-lines'))throw Error('六爻结果出现重复的卦图');
-          if(select('.sheet-time time').dateTime!==date.datetime+'+08:00'||document.querySelectorAll('.sheet-pillars [data-pillar],.sheet-pillars [data-void]').length!==5)throw Error('占时或四柱旬空不完整');
-        }
+        select('.ref-more').click();select('[data-action="chart-edit"]').click();await waitFor('cast');
+        select('[data-mode="lines"]').click();
+        const first='[data-polarity="0"]',motion='[data-motion="0"]';
+        const before=select(first).querySelectorAll('.yao i').length;
+        select(first).click();
+        if(select(first).querySelectorAll('.yao i').length===before)throw Error('爻线阴阳切换失败');
+        select(first).click();select(motion).click();
+        if(select(motion).getAttribute('aria-pressed')!=='true'||!select(first).querySelector('.yao.moving'))throw Error('动静标记失败');
+        select(motion).click();
+        if(document.querySelector('[data-hex="changed"]')||select('#inputs').innerText.includes('风水涣'))throw Error('起卦页提前显示变卦');
+        select('#inputs').requestSubmit();page('chart');
+        const table=select('.ref-matrix');
+        const names=[...document.querySelectorAll('.ref-heading [data-hex] .hex-name')].map(el=>el.textContent);
+        if(names.join('/')!=='火地晋/风水涣'||table.tBodies[0].rows.length!==6)throw Error('六爻本变列头或六行未对齐');
+        const moving=[...table.querySelectorAll('tr.mov .yao.moving i:first-child')];
+        if(moving.length!==6||moving.some(el=>getComputedStyle(el).backgroundColor!=='rgb(212, 54, 48)'))throw Error('六爻本卦变卦动爻标色有误');
+        const buttons=[...document.querySelectorAll('.sheet-bar>div button')].filter(el=>el.getClientRects().length);
+        if(buttons.length!==1||buttons[0].dataset.action!=='save')throw Error('六爻底栏应只显示保存');
+        if(select('.ref-date time').dateTime.slice(0,16)!==date.datetime||document.querySelectorAll('.ref-pillars strong').length!==4||!select('.ref-cycle').textContent.includes('旬空'))throw Error('占时或四柱旬空不完整');
         select('#return-chart').click();await waitFor('cast');
-        select('[data-destination="knowledge"]').click();page('knowledge');
-        const search=select('#knowledge-query');search.value='小运';search.dispatchEvent(new Event('input',{bubbles:true}));
-        if(!select('#knowledge-results').innerText.includes('小运')||document.querySelector('#inputs'))throw Error('独立知识页面查找失败');
+        select('[data-destination="tools"]').click();page('tools');
+        if(document.querySelectorAll('#tools-content [data-tool]').length!==10)throw Error('排盘工具入口数有误');
         select('[data-destination="cast"]').click();page('cast');
         select('[data-method="bazi"]').click();
         const field=(selector,value,event)=>{

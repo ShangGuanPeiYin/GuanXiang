@@ -94,4 +94,4 @@ node tools/audit-calendar.js /tmp/guanxiang-hko
 - 《渊海子平》〈论驿马〉申子辰马在寅。《三命通会》另举甲申见庚寅。固定测试把这两条线索对应到所查柱的地支。[《渊海子平》影印，第44页](https://upload.wikimedia.org/wikipedia/commons/1/11/NLC416-15jh007754-99036_%E6%B7%B5%E6%B5%B7%E5%AD%90%E5%B9%B3_%E5%AD%90%E5%B9%B3%E7%9C%9F%E8%A9%AE.pdf#page=44) · [《三命通会》影印，第150页](https://upload.wikimedia.org/wikipedia/commons/2/23/NLC416-13jh000156-94145_%E4%B8%89%E5%91%BD%E9%80%9A%E6%9C%83.pdf#page=150)
 - 将星取三合中位，华盖取墓位。《三命通会》举庚辰重见庚辰、辛丑重见辛丑；测试复核辛丑华盖落丑及重复起例的显示。[四库本〈论将星华盖〉](https://zh.wikisource.org/zh-hans/三命通會_(四庫全書本)/卷02)
 
-离线知识库收录通用历法和十三门读盘条目，共40条。每条有术语、别称、自撰释义、盘内用法、适用口径与来源。八卦、干支、十神、节月四张表可以在应用内逐行查看。六十甲子使用本地历库的已排序数据，全部60项另与香港天文台网上表二逐位比对。外部来源仅作查证，阅读和搜索正文无须联网。[香港天文台表二](https://www.hko.gov.hk/tc/gts/time/stemsandbranches.htm)
+2.1 版可以在「工具」查六十四卦、二十四山以及六十甲子的纳音与旬空。[香港天文台六十干支表](https://www.hko.gov.hk/tc/gts/time/stemsandbranches.htm)

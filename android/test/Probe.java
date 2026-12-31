@@ -92,7 +92,7 @@ public class Probe extends Instrumentation {
             }
             if("seed".equals(probeOptions.getString("mode"))){
                 int code=getTargetContext().getPackageManager().getPackageInfo("app.guanxiang.studio",0).versionCode;
-                if(code<1||code>6)throw new IllegalStateException("expected published baseline version code 1–6");
+                if(code<1||code>7)throw new IllegalStateException("expected a baseline version code 1–7");
                 if(code>=3){
                     check("baseline input form","document.body.dataset.page==='cast'&&document.querySelector('#inputs')");
                     if(code>=4){
