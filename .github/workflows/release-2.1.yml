@@ -1,0 +1,46 @@
+name: Build verified Guanxiang 2.1 downloads
+on:
+  push:
+    branches: [release/v2.1.0]
+
+permissions:
+  contents: write
+
+jobs:
+  all-platforms:
+    if: github.repository == 'ShangGuanPeiYin/GuanXiang'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      RELEASE_COMMIT: 0a095fdaf2519f76d472b5f348e8bbb4e29dd9c2
+    steps:
+      - name: Check out the public source at the release commit
+        run: |
+          set -euo pipefail
+          git init .
+          git fetch --no-tags --depth 1 https://github.com/ShangGuanPeiYin/GuanXiang.git "$GITHUB_SHA"
+          git show FETCH_HEAD:signed/guanxiang-android.apk > "$RUNNER_TEMP/guanxiang-android.apk"
+          git fetch --no-tags --depth 1 https://github.com/ShangGuanPeiYin/GuanXiang.git "$RELEASE_COMMIT"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$RELEASE_COMMIT"
+          sha256sum -c docs/runtime-sha256-2.1.0.txt
+          cp "$RUNNER_TEMP/guanxiang-android.apk" dist/guanxiang-android.apk
+          (cd dist && grep '  guanxiang-android.apk$' SHA256SUMS | sha256sum -c -)
+      - name: Test and package
+        run: |
+          node --test *.test.js notion/server.test.js
+          python3 scripts/package-web.py
+          python3 desktop/build.py
+          python3 scripts/verify-release.py
+          (cd dist && sha256sum -c SHA256SUMS)
+      - name: Attach verified files to the matching draft only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          release="repos/$GITHUB_REPOSITORY/releases/505034120"
+          gh api "$release" | jq -e --arg ref "$RELEASE_COMMIT" '.draft and .tag_name=="v2.1.0" and .target_commitish==$ref and (.assets|length)==0'
+          cd dist
+          gh release upload v2.1.0 --repo "$GITHUB_REPOSITORY" guanxiang-android.apk guanxiang-web.zip Guanxiang-linux-amd64.deb Guanxiang-linux-x64.tar.gz Guanxiang-windows-x64.zip SHA256SUMS
+          gh api "$release/assets" --jq '.[] | [.digest[7:],.name] | join("  ")' > "$RUNNER_TEMP/uploaded.sha256"
+          test "$(wc -l < "$RUNNER_TEMP/uploaded.sha256")" -eq 6
+          sha256sum -c "$RUNNER_TEMP/uploaded.sha256"
