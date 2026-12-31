@@ -1422,7 +1422,7 @@ body.compact #chart-page{--row-height:44px}
 }
 
 /* 六爻对盘。两组爻象共用行高，动爻沿用起卦页的朱红。 */
-#chart-page .ref-title,#chart-page .ref-button,#chart-page .ref-more{display:none}
+#chart-page .ref-title,#chart-page .ref-more{display:none}
 body[data-page=chart][data-current-method=liuyao] {
   --ref-paper:#f6f7f9;--cinnabar:var(--red);--sheet-max:680px;
   background:var(--ref-paper);--ref-type:clamp(12px,4.06vw,20px)
@@ -1458,16 +1458,14 @@ body[data-current-method=liuyao] #chart-page .ref-more::before {
 }
 body[data-current-method=liuyao] #chart-page .sheet-bar>div{
   background:white;position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:5;
-  width:100%;max-width:var(--sheet-max);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;
-  border-top:1px solid var(--line);padding:10px 9px calc(10px + var(--safe-b));gap:2px
+  width:100%;max-width:var(--sheet-max);display:flex;align-items:center;justify-content:center;
+  border-top:1px solid var(--line);padding:10px 4.25% calc(10px + var(--safe-b))
 }
-body[data-current-method=liuyao] #chart-page .sheet-bar>div :is(#save-btn,.ref-button) {
-  display:flex;font:550 clamp(13px,3.65vw,16px)/1.4 var(--sans);border:0;border-radius:9px;box-shadow:none;
-  min-height:44px;padding:0;gap:.4em;margin:0;align-items:center;justify-content:center;background:#fff;color:#414958
+body[data-current-method=liuyao] #chart-page .sheet-bar>div #save-btn {
+  width:100%;display:flex;font:600 16px/1.4 var(--sans);border:0;border-radius:9px;box-shadow:none;
+  min-height:44px;padding:0;gap:.48em;margin:0;align-items:center;justify-content:center;background:var(--ink);color:white
 }
 body[data-current-method=liuyao] #chart-page .sheet-bar>div svg{width:1.23em;height:1.23em;stroke-linecap:round;stroke-linejoin:round}
-body[data-current-method=liuyao] #chart-page .sheet-bar>div .ref-button:hover{background:var(--pale)}
-body[data-current-method=liuyao] #chart-page .sheet-bar>div #save-btn{background:var(--ink);color:white}
 body[data-current-method=liuyao] #chart-page .sheet-bar>div #save-btn:hover{background:#30343b}
 body[data-current-method=liuyao] #chart-page .sheet-bar>div :is([data-action=chart-archive],[data-action=chart-tools]){display:none}
 #chart-page #result .ref-sheet{
@@ -1563,8 +1561,8 @@ body[data-current-method=liuyao] #modal .yao.moving i{background:#c83329}
   #chart-page .ref-matrix tr{height:2.06em}
   #chart-page .ref-board{margin-top:1.2em}
   #chart-page .ref-stars{line-height:1.6}
-  body[data-current-method=liuyao] #chart-page .sheet-bar>div{padding-inline:4%}
-  body[data-current-method=liuyao] #chart-page .sheet-bar>div :is(#save-btn,.ref-button){min-height:48px}
+  body[data-current-method=liuyao] #chart-page .sheet-bar>div{padding-inline:min(6.25%, calc(var(--sheet-max) / 16))}
+  body[data-current-method=liuyao] #chart-page .sheet-bar>div #save-btn{min-height:48px}
 }
 @media print {
   body[data-current-method=liuyao] #chart-page .sheet-bar{display:none}
@@ -1581,62 +1579,6 @@ body.compact #chart-page .ref-stars{line-height:1.37;margin-top:.7em}
 body.compact #chart-page .ref-board{margin-top:.95em;padding:0 0 .8em}
 body.compact #chart-page .ref-matrix tr,body.compact #chart-page .ref-matrix .drawing :is(button,.after-line){height:1.63em}
 @media(max-width:350px){#inputs .top-b .b-demo{font-size:10px;padding:1px 4px}}
-
-/* Local calendar, shared by the chart and its date picker. */
-#modal[data-kind="ref-calendar"]{max-height:min(94vh,94dvh)}
-#modal[data-kind="ref-calendar"] .dialog-body{padding-top:10px}
-#ref-calendar{font-variant-numeric:tabular-nums;color:var(--ink)}
-#ref-calendar :is(.rc-head,.rc-clock,.rc-head>div,.rc-clock>div,.rc-info>div){display:flex;align-items:center;justify-content:space-between}
-#ref-calendar :is(.rc-head,.rc-clock,.rc-days) button{
-  background:none;color:inherit;padding:0;border:0;border-radius:9px;
-  display:inline-flex;align-items:center;justify-content:center;min-height:40px;cursor:pointer;
-}
-#ref-calendar :is(button,select):focus-visible{outline:2px solid var(--red);outline-offset:1px}
-#ref-calendar .rc-head button{width:42px}
-#ref-calendar .rc-head svg{width:20px;height:20px;transform:rotate(90deg)}
-#ref-calendar .rc-head [data-rc=next] svg{transform:rotate(-90deg)}
-#ref-calendar .rc-head button:disabled{opacity:.22;cursor:default}
-#ref-calendar .rc-head>div{gap:8px}
-#ref-calendar select{
-  width:auto;min-height:40px;padding:4px 5px 4px 8px;background:white;color:var(--ink);border:0;
-  font-size:16px;font-weight:600;line-height:1.4;cursor:pointer;border-radius:8px;
-}
-#ref-calendar :is(.rc-days,.rc-week){display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
-#ref-calendar .rc-week{font-size:12px;text-align:center;color:var(--muted);margin:10px 0 7px}
-#ref-calendar .rc-days button{flex-direction:column;gap:2px;min-height:clamp(40px,5.65dvh,49px);line-height:1.22}
-#ref-calendar .rc-days button b{font-size:15px;font-weight:580}
-#ref-calendar .rc-days small{font-size:11px;color:var(--muted)}
-#ref-calendar .rc-days .rc-term small,#ref-calendar .rc-days [aria-current=date] b{color:var(--red);font-weight:650}
-#ref-calendar .rc-days .rc-out{opacity:.46}
-#ref-calendar .rc-days [aria-pressed=true]{color:white;background:var(--ink)}
-#ref-calendar .rc-days [aria-pressed=true] :is(b,small){color:white}
-#ref-calendar .rc-info{margin:13px 0;padding:12px 15px;border-radius:10px;background:var(--pale);color:var(--muted);font-size:13px}
-#ref-calendar .rc-info b{font-size:14px;color:var(--ink);font-weight:600}
-#ref-calendar .rc-info>div+div{margin-top:8px}
-#ref-calendar .rc-clock{font-size:14px;color:var(--muted)}
-#ref-calendar .rc-clock>div{border:1px solid var(--line);border-radius:9px;gap:4px;color:var(--ink)}
-#ref-calendar .rc-clock select{padding:3px 6px;font-variant-numeric:tabular-nums}
-#ref-calendar .rc-clock button{gap:5px;font-size:14px;color:var(--ink);font-weight:550;padding:0 8px}
-#ref-calendar .rc-clock svg{width:16px;height:16px}
-#ref-calendar .dialog-actions{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:15px}
-#ref-calendar .dialog-actions .btn{font-size:15px;border-radius:9px;min-height:45px}
-@media(hover:hover){
- #ref-calendar :is(.rc-head,.rc-clock) button:hover:not(:disabled),#ref-calendar .rc-days [aria-pressed=false]:hover,#ref-calendar select:hover{background:var(--pale)}
-}
-@media(max-width:359px){
- #modal[data-kind="ref-calendar"] .dialog-body{padding-inline:11px}
- #ref-calendar .rc-info{padding:10px;font-size:12px}
- #ref-calendar .rc-clock{font-size:13px}
- #ref-calendar .rc-clock select{padding-inline:3px}
- #ref-calendar .rc-clock button{padding:0}
-}
-@media(max-height:750px){
- #modal[data-kind="ref-calendar"] .dialog-body{padding-block:5px 12px}
- #ref-calendar .rc-info{margin-block:8px;padding-block:8px}
- #ref-calendar .rc-info>div+div{margin-top:4px}
- #ref-calendar .rc-week{margin-block:5px}
- #ref-calendar .dialog-actions{margin-top:10px}
-}
 </style></head>
 <body><div id="loading" role="status">观象　正在准备工作台…</div>
 <a class="skip" href="#route-main">跳至当前页面</a>
@@ -1659,7 +1601,7 @@ body.compact #chart-page .ref-matrix tr,body.compact #chart-page .ref-matrix .dr
   </section>
   <section id="tools-page" class="section-page"><h1 tabindex="-1">排盘工具</h1><div id="tools-content"></div></section>
   <section id="chart-page" class="results sheet-page">
-    <div class="sheet-bar"><button id="return-chart" class="btn" data-action="chart-return">返回修改</button><span class="ref-title">观象 六爻排盘</span><button class="ref-more" aria-label="更多盘面工具" data-action="chart-tools" aria-haspopup="dialog"></button><div><button data-action="chart-archive" class="btn quiet">盘例</button><button id="save-btn" class="btn" data-action="save">保存</button><button class="ref-button" data-action="image">截屏</button><button class="ref-button" data-action="copy-result">复制</button><button class="ref-button" data-action="ref-calendar">日历</button><button class="btn quiet" data-action="chart-tools" aria-haspopup="dialog">更多</button></div></div>
+    <div class="sheet-bar"><button id="return-chart" class="btn" data-action="chart-return">返回修改</button><span class="ref-title">观象 六爻排盘</span><button class="ref-more" aria-label="更多盘面工具" data-action="chart-tools" aria-haspopup="dialog"></button><div><button data-action="chart-archive" class="btn quiet">盘例</button><button id="save-btn" class="btn" data-action="save">保存</button><button class="btn quiet" data-action="chart-tools" aria-haspopup="dialog">更多</button></div></div>
     <h1 id="result-heading" tabindex="-1">盘面</h1><div id="result"></div>
   </section>
   <section id="archive-page" class="section-page"><h1 tabindex="-1">盘例</h1><div id="archive-content"></div></section>
@@ -15280,116 +15222,6 @@ SOFTWARE.
     }
     byId(control.id)?.focus({preventScroll:true});
   }
-  // A civil calendar in Beijing time. Only the confirm button changes the chart.
-  function refCalendar(datetime,onConfirm){
-    const [minYear,maxYear]=timeRange('liuyao');
-    const pad=n=>String(n).padStart(2,'0');
-    const stamp=(y,m,d)=>new Date(Date.UTC(y,m-1,d)).toISOString().slice(0,10);
-    const weekdays='一二三四五六日';
-    const inRange=day=>day>=minYear+'-01-01'&&day<=maxYear+'-12-31';
-    const options=(n,first,suffix='')=>Array.from({length:n},(_,i)=>{
-      const v=first+i;
-      return '<option value="'+pad(v)+'">'+(suffix?v+suffix:pad(v))+'</option>';
-    }).join('');
-    let initial=String(datetime||'').slice(0,16).replace(' ','T');
-    try{core.calendar({datetime:initial})}catch{initial=nowBeijing()}
-    let day=initial.slice(0,10),shownMonth='',preferredDay=Number(day.slice(-2));
-    dialog('ref-calendar','日历',
-      '<div id="ref-calendar">'+
-      '<div class="rc-head">'+
-        '<button type="button" data-rc="prev" aria-label="上个月">'+icon('chev')+'</button>'+
-        '<div><select aria-label="年份" id="rc-year">'+options(maxYear-minYear+1,minYear,'年')+'</select>'+
-        '<select aria-label="月份" id="rc-month">'+options(12,1,'月')+'</select></div>'+
-        '<button type="button" data-rc="next" aria-label="下个月">'+icon('chev')+'</button>'+
-      '</div>'+
-      '<div class="rc-week" aria-hidden="true">'+[...weekdays].map(w=>'<span>'+w+'</span>').join('')+'</div>'+
-      '<div class="rc-days" role="group" aria-label="选择日期"></div>'+
-      '<div class="rc-info" aria-live="polite" aria-atomic="true"></div>'+
-      '<div class="rc-clock"><span>北京时间</span><div><select id="rc-hour" aria-label="小时">'+options(24,0)+'</select><b>:</b>'+
-        '<select id="rc-minute" aria-label="分钟">'+options(60,0)+'</select></div>'+
-        '<button type="button" data-rc="now">'+icon('clock')+'此刻</button></div>'+
-      '<div class="dialog-actions"><button type="button" class="btn" data-rc="cancel">取消</button>'+
-        '<button type="button" class="btn primary" data-rc="confirm">确认</button></div></div>');
-    const root=document.getElementById('ref-calendar');
-    const get=sel=>root.querySelector(sel),grid=get('.rc-days');
-    const year=get('#rc-year'),month=get('#rc-month'),hour=get('#rc-hour'),minute=get('#rc-minute');
-    const selected=()=>day+'T'+hour.value+':'+minute.value;
-    function facts(){
-      const c=core.calendar({datetime:selected()});
-      get('.rc-info').innerHTML='<div><b>'+day.replaceAll('-','.')+'</b><span>农历 '+c.lunarText+'</span></div>'+
-        '<div>'+c.pillars.map((p,i)=>'<span>'+'年月日时'[i]+' <b>'+p+'</b></span>').join('')+'</div>';
-    }
-    function show(date,keepDay=false,focus=false){
-      if(!inRange(date))return;
-      day=date;
-      if(!keepDay)preferredDay=Number(day.slice(-2));
-      const ym=day.slice(0,7);
-      if(ym!==shownMonth){
-        shownMonth=ym;
-        const [y,m]=ym.split('-').map(Number);
-        year.value=String(y);month.value=pad(m);
-        get('[data-rc=prev]').disabled=y===minYear&&m===1;
-        get('[data-rc=next]').disabled=y===maxYear&&m===12;
-        const offset=(new Date(Date.UTC(y,m-1,1)).getUTCDay()+6)%7;
-        const today=nowBeijing().slice(0,10);
-        grid.innerHTML=Array.from({length:42},(_,i)=>{
-          const d=stamp(y,m,1+i-offset);
-          if(!inRange(d))return '<span></span>';
-          const c=core.calendar({datetime:d+'T12:00'});
-          const term=[c.prevTerm,c.nextTerm].find(t=>t.time.startsWith(d));
-          const sub=term?term.name:c.lunarDay===1?c.lunarText.split('年')[1].slice(0,-2):c.lunarText.slice(-2);
-          return '<button type="button" data-rc-date="'+d+'" class="'+(d.startsWith(ym)?'':'rc-out')+
-            (term?' rc-term':'')+'" aria-label="'+d+' 星期'+weekdays[i%7]+' 农历'+c.lunarText+(term?' '+sub:'')+'" '+
-            (d===today?'aria-current="date"':'')+'><b>'+Number(d.slice(-2))+'</b><small>'+sub+'</small></button>';
-        }).join('');
-      }
-      for(const cell of grid.querySelectorAll('button')){
-        const active=cell.dataset.rcDate===day;
-        cell.setAttribute('aria-pressed',String(active));cell.tabIndex=active?0:-1;
-        if(focus&&active)cell.focus({preventScroll:true});
-      }
-      facts();
-    }
-    function jump(delta){
-      const y=Number(year.value),m=Number(month.value)+delta;
-      const last=new Date(Date.UTC(y,m,0)).getUTCDate();
-      show(stamp(y,m,Math.min(preferredDay,last)),true);
-    }
-    function reset(value){
-      hour.value=value.slice(11,13);minute.value=value.slice(14,16);
-      shownMonth='';show(value.slice(0,10));
-    }
-    root.addEventListener('change',event=>{
-      event.stopPropagation();
-      if(event.target===year||event.target===month)jump(0);
-      else facts();
-    });
-    root.addEventListener('click',event=>{
-      event.stopPropagation();
-      const button=event.target.closest('button');
-      if(!button||button.disabled)return;
-      if(button.dataset.rcDate)return show(button.dataset.rcDate,false,true);
-      switch(button.dataset.rc){
-        case 'prev':return jump(-1);
-        case 'next':return jump(1);
-        case 'now':return reset(nowBeijing());
-        case 'cancel':return dismiss();
-        case 'confirm':{
-          const value=selected();
-          dismiss();onConfirm(value);return;
-        }
-      }
-    });
-    grid.addEventListener('keydown',event=>{
-      const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[event.key];
-      if(!delta||event.ctrlKey||event.metaKey||event.altKey)return;
-      event.preventDefault();event.stopPropagation();
-      const [y,m,d]=day.split('-').map(Number);
-      show(stamp(y,m,d+delta),false,true);
-    });
-    reset(initial);
-  }
-
   // Only the supplied sample carries a transcription of the extended star list.
   // All live sessions use the selected engine configuration.
   const referenceStars = [
@@ -15415,23 +15247,6 @@ SOFTWARE.
     return dateReading(displayed.datetime).replace(/(\d\d):(\d\d)$/,'$1时$2分')
   }
   function rXun(r){return window.LunarUtil.getXun(r.calendar.pillars[2])}
-  function refText(){
-    const r=result,c=r.calendar,pair=r.rows.some(x=>x.moving);
-    const headers=['观象 六爻排盘',rDate()+'  '+timeLabel(displayed),c.pillars.map((v,i)=>v+'年月日时'[i]).join(' '),
-      '旬空 '+c.voidBranches+'  旬首 '+rXun(r)+'  '+rMethod()];
-    const stars=chartStars(r);
-    for(let i=0;i<stars.length;i+=6)headers.push(stars.slice(i,i+6).map(p=>p.join('-')).join(' '));
-    if(stars.length && sampleStars())headers.push('（神煞按示例图展示）');
-    headers.push('',r.base.name+' '+rStage(r,false)+(pair?'  之  '+r.changed.name+' '+rStage(r,true):'  静卦'));
-    const kin=v=>rShort(v)+v.stem+v.branch;
-    const detail=v=>kin(v)+' '+(v.yang?'━━━':'━ ━')+(v.role||'　');
-    for(const v of [...r.rows].reverse()){
-      headers.push(rSpirit(v)+' '+(v.hidden?kin(v.hidden):'　　　')+' '+detail(v)+(pair?' '+(v.moving?v.yang?'○':'×':'　')+' '+detail(v.changed):''))
-    }
-    if(displayed.question)headers.push('','占问 '+displayed.question);
-    if(displayed.coordNote)headers.push('笔记 '+displayed.coordNote);
-    return headers.join('\n')
-  }
   function sixSheet(r,question){
     const c=r.calendar,pair=r.rows.some(x=>x.moving),stars=chartStars(r);
     const title=(h,after)=>`<div data-hex="${after?'changed':'base'}" aria-label="${after?'变卦':'本卦'} ${h.name}"><div class="ref-name"><span>${after?'变卦':'本卦'}</span><div class="hex-name">${h.name}</div></div><small>${rStage(r,after)}${pair?'':' · 静卦'}</small></div>`;
@@ -15476,12 +15291,6 @@ SOFTWARE.
   window.addEventListener('resize',()=>document.querySelectorAll('.ref-notes textarea').forEach(fitNote));
   function sheetActions(a){
     if(id!=='liuyao'||route.page!=='chart')return false;
-    if(a==='ref-calendar'){
-      refCalendar(displayed.datetime,t=>{
-        if(t===displayed.datetime)return;
-        Object.assign(draft,{datetime:t,solarMeta:undefined,birthCalendar:'solar'});edited();branchChart()
-      });return true;
-    }
     if(a==='ref-stars'){
       const source=sampleStars()?'<p>这 24 项神煞按参考图展示，仅用于该示例时刻。更改时间或自定义神煞后，按启用的规则计算。</p>':'';
       const list=sampleStars()?referenceStars.map(([name,target])=>`<div><strong>${name}</strong> ${target}</div>`).join(''):result.spirits.map(x=>`<div><strong>${escape(x.name)}</strong> ${escape(x.defined?x.value:'未定义')} <small>${escape(ruleHits(x))}</small><p>${escape(x.source)}</p></div>`).join('');
@@ -15542,13 +15351,10 @@ SOFTWARE.
         onclone:doc=>{
           const box=doc.querySelector('#result');
           // Results are measured independently of phone width or the user's scroll position.
-          box.style.cssText=id==='liuyao'?'padding:32px 0 12px;background:white;width:680px':'padding:24px;background:white;width:860px';
+          box.style.cssText='padding:24px;background:white;width:860px';
           box.querySelectorAll('.ref-notes,[data-action=undo-line],.case-question,.six-question,.solar-note,.six-line-hint,.six-foot,.column-details,.flow-choices,.bazi-switch,.dialog-actions,.six-caption button,.gx-insights,.art-note,.six-notes').forEach(el=>el.remove());
           const header=doc.createElement('h2');header.style.cssText='text-align:center;margin:0 0 10px;font:700 24px var(--serif)';
-          header.textContent=id==='liuyao'?'观象 六爻排盘':title;box.prepend(header);
-          if(id==='liuyao' && sampleStars()&&displayed.showSpirits){
-            const info=doc.createElement('div');info.textContent='示例盘 · 神煞按参考图展示';info.style.cssText='text-align:center;font-size:14px;color:#777;margin:12px 0';box.append(info)
-          }
+          header.textContent=title;box.prepend(header);
           const printed=box.querySelector('.print-selection');if(printed)printed.style.display='block';
           box.querySelectorAll('button').forEach(el=>el.style.boxShadow='none');
         }
@@ -15567,7 +15373,6 @@ SOFTWARE.
     }
   }
   function chartText(){
-    if(id==='liuyao')return refText();
     const copy=$('#result').cloneNode(true);copy.removeAttribute('id');copy.setAttribute('aria-hidden','true');
     copy.style.cssText='position:absolute;left:-10000px;top:0;width:700px';
     copy.querySelectorAll('details').forEach(entry=>entry.open=true);
@@ -16419,12 +16224,7 @@ SOFTWARE.
       tick:'m4 12 5 5L20 6',arrow:'M3 12h17m-6-6 6 6-6 6'
     });
     set('.brandmark','<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 3H32L29 10H3ZM3 13H14L11 20H0ZM18 13H29L26 20H15ZM3 23H29L26 30H0Z"/></svg>');
-    paths.frame='M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5M7 8h10v8H7z';
     set('.ref-title','<span aria-hidden="true">'+$('.brandmark').innerHTML+'</span>六爻排盘');
-    for(const [action,glyph] of [['image','frame'],['copy-result','copy'],['ref-calendar','calendar']]){
-      const button=$('.ref-button[data-action="'+action+'"]');
-      button.innerHTML=icon(glyph)+button.textContent;
-    }
     set('#find-btn',icon('search'));
     set('.catalog-trigger',icon('grid')+'切换门类'+icon('chev'));
     set('#settings-btn',icon('settings'));
