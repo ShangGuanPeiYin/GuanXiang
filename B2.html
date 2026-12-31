@@ -1421,27 +1421,29 @@ body.compact #chart-page{--row-height:44px}
   #chart-page .sheet-bar{display:none}
 }
 
-/* 六爻对盘。按参考图中两组爻象的横向位置分列，字号随可用空间缩放。 */
+/* 六爻对盘。两组爻象共用行高，动爻沿用起卦页的朱红。 */
 #chart-page .ref-title,#chart-page .ref-button,#chart-page .ref-more{display:none}
 body[data-page=chart][data-current-method=liuyao] {
-  --ref-paper:#f6f6f6;--jade:#55997f;--cinnabar:#a03823;--sheet-max:680px;
+  --ref-paper:#f6f7f9;--cinnabar:var(--red);--sheet-max:680px;
   background:var(--ref-paper);--ref-type:clamp(12px,4.06vw,20px)
 }
 body[data-page=chart][data-current-method=liuyao] #route-main {
-  width:100%;max-width:none;margin:0;padding:0 0 calc(72px + var(--safe-b));
+  width:100%;max-width:none;margin:0;padding:0 0 calc(65px + var(--safe-b));
 }
 body[data-current-method=liuyao] #route-main #chart-page {
-  background:transparent;border:0;max-width:var(--sheet-max);min-height:0;margin:auto;
+  background:white;border:0;max-width:var(--sheet-max);min-height:calc(100dvh - 65px - var(--safe-b));margin:auto;
   font:400 var(--ref-type)/1.35 var(--sans);color:#090909;letter-spacing:0;
 }
 body[data-current-method=liuyao] #chart-page #result-heading{display:none}
 body[data-current-method=liuyao] #chart-page .sheet-bar {
   position:sticky;top:0;z-index:4;background:#fff;box-shadow:none;
-  padding:var(--safe-t) 0 0;margin:0;height:calc(60px + var(--safe-t));
-  border-bottom:10px solid var(--ref-paper);display:flex;justify-content:space-between;gap:0
+  padding:var(--safe-t) 0 0;margin:0;height:calc(54px + var(--safe-t));
+  border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:0
 }
 body[data-current-method=liuyao] #chart-page .ref-title{
-  display:block;font:400 clamp(16px,4.42vw,20px)/1.3 var(--sans);letter-spacing:.025em;color:#080808
+  display:flex;align-items:center;gap:8px;font:650 clamp(16px,4.35vw,20px)/1.3 var(--sans);letter-spacing:.035em;color:var(--ink)
+}
+#chart-page .ref-title span,#chart-page .ref-title svg{display:block;width:1.16em;height:1.16em;fill:var(--red)
 }
 body[data-current-method=liuyao] #chart-page .sheet-bar #return-chart,
 body[data-current-method=liuyao] #chart-page .sheet-bar .ref-more{
@@ -1456,77 +1458,95 @@ body[data-current-method=liuyao] #chart-page .ref-more::before {
 }
 body[data-current-method=liuyao] #chart-page .sheet-bar>div{
   background:white;position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:5;
-  width:100%;max-width:var(--sheet-max);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:0 0 var(--safe-b)
+  width:100%;max-width:var(--sheet-max);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;
+  border-top:1px solid var(--line);padding:10px 9px calc(10px + var(--safe-b));gap:2px
 }
 body[data-current-method=liuyao] #chart-page .sheet-bar>div :is(#save-btn,.ref-button) {
-  display:flex;font:500 clamp(15px,4vw,18px)/1.4 var(--sans);border:0;border-radius:0;box-shadow:none;
-  min-height:56px;padding:0;margin:0;align-items:center;justify-content:center;background:#fff;color:var(--jade)
+  display:flex;font:550 clamp(13px,3.65vw,16px)/1.4 var(--sans);border:0;border-radius:9px;box-shadow:none;
+  min-height:44px;padding:0;gap:.4em;margin:0;align-items:center;justify-content:center;background:#fff;color:#414958
 }
-body[data-current-method=liuyao] #chart-page .sheet-bar>div :is(#save-btn,.ref-button):hover{background:#f1f8f4}
+body[data-current-method=liuyao] #chart-page .sheet-bar>div svg{width:1.23em;height:1.23em;stroke-linecap:round;stroke-linejoin:round}
+body[data-current-method=liuyao] #chart-page .sheet-bar>div .ref-button:hover{background:var(--pale)}
+body[data-current-method=liuyao] #chart-page .sheet-bar>div #save-btn{background:var(--ink);color:white}
+body[data-current-method=liuyao] #chart-page .sheet-bar>div #save-btn:hover{background:#30343b}
 body[data-current-method=liuyao] #chart-page .sheet-bar>div :is([data-action=chart-archive],[data-action=chart-tools]){display:none}
 #chart-page #result .ref-sheet{
-  font:400 var(--ref-type)/1.35 var(--sans);margin:0;padding:.62em 3.82% .82em;background:#fff;color:#080808;
+  font:400 var(--ref-type)/1.35 var(--sans);margin:0;padding:1.08em 4.25% .95em;background:#fff;color:var(--ink);
   font-variant-numeric:normal;word-spacing:normal;text-align:left
 }
-#chart-page .ref-date{font:inherit;line-height:1.32;white-space:nowrap}
-#chart-page .ref-date span{color:var(--jade)}
-#chart-page .ref-date b{color:var(--cinnabar);font-weight:400}
+#chart-page .ref-date{position:relative;font:inherit;line-height:1.4;white-space:nowrap}
+#chart-page .ref-date time{display:block;font-weight:610;font-size:1.05em;letter-spacing:.015em}
+#chart-page .ref-date .ref-mode{
+  position:absolute;top:0;right:0;padding:.23em .62em;border-radius:.45em;color:#5b6473;background:#f1f3f6;
+  font-size:.91em;line-height:1.45;letter-spacing:.035em
+}
+#chart-page .ref-pillars{display:flex;justify-content:space-between;margin:.65em 0 .42em;color:var(--muted);font-size:.88em}
+#chart-page .ref-pillars strong{font-size:1.2em;font-weight:540;color:var(--ink);margin-right:.22em}
+#chart-page .ref-cycle{color:var(--muted);font-size:.86em}
+#chart-page .ref-cycle b{color:#303744;font-weight:530;margin:0 1.1em 0 .12em}
 #chart-page .ref-stars{
   display:grid;grid-template-columns:repeat(5,1fr) auto;align-items:center;
-  width:100%;font:400 .835em/1.53 var(--sans);margin:1.02em 0 0;border:none;padding:0 .31em;
-  border-radius:0;text-align:left;color:#111;background:none
+  width:100%;font:400 .82em/1.8 var(--sans);margin:1.03em 0 0;border:none;padding:.6em .78em;
+  border-radius:9px;text-align:left;color:#535e6d;background:#f6f7f9
 }
 #chart-page .ref-stars span{white-space:nowrap}
+#chart-page .ref-stars em{margin-left:.19em;color:#232935;font-style:normal;font-weight:520}
+#chart-page .ref-stars:active{background:#eff1f5}
 #chart-page .ref-stars.long{grid-template-columns:repeat(auto-fit,minmax(min(100%,8em),1fr));gap:.3em}
 #chart-page .ref-stars.long span{white-space:normal;overflow-wrap:anywhere}
-#chart-page .ref-stars em,#chart-page .ref-heading small,#chart-page .ref-matrix .ref-hidden{color:#999;font-style:normal}
-#chart-page .ref-board{position:relative;margin:.96em 0 0;padding:1.05em 0 .95em}
+#chart-page .ref-heading small,#chart-page .ref-matrix .ref-hidden{color:var(--muted);font-style:normal}
+#chart-page .ref-board{position:relative;margin:1.4em 0 0;padding:0 0 1em}
 #chart-page .ref-board hr{
-  position:absolute;left:2%;width:96%;top:0;height:1px;background:#dedede;margin:0;padding:0;border:0
+  position:absolute;left:0;width:100%;top:0;height:1px;background:var(--line);margin:0;padding:0;border:0
 }
+#chart-page .ref-board hr:first-child{display:none}
 #chart-page .ref-board hr:last-child{top:auto;bottom:0}
-#chart-page .ref-heading{position:relative;margin:0 0 .52em;display:flex;align-items:start}
+#chart-page .ref-heading{position:relative;margin:0 0 .8em;display:flex;align-items:start}
 #chart-page .ref-heading>div{width:43.6%;text-align:center;white-space:nowrap}
-#chart-page .ref-heading>div:first-child{margin-left:7.8%}
+#chart-page .ref-heading>div:first-child{margin-left:10.7%}
 #chart-page .ref-static .ref-heading>div:first-child{margin:auto}
-#chart-page .ref-heading .hex-name{font:400 1.05em/1.3 var(--sans);color:var(--jade);letter-spacing:.015em}
-#chart-page .ref-heading small{font:400 .62em/1.35 var(--sans);display:block;margin-top:.08em}
+#chart-page .ref-name{display:flex;align-items:center;justify-content:center;gap:.42em}
+#chart-page .ref-name>span{color:var(--muted);font-size:.75em}
+#chart-page .ref-heading .hex-name{font:660 1.17em/1.3 var(--sans);color:var(--ink);letter-spacing:.02em}
+#chart-page .ref-heading small{font:400 .72em/1.4 var(--sans);display:block;margin-top:.35em}
 #chart-page .ref-matrix,#chart-page .ref-matrix tbody{display:block;width:100%;margin:0;padding:0;border:0;font:inherit}
 #chart-page .ref-matrix tr{
-  display:grid;grid-template-columns:7.6% 14.9% 17% 17.25% 9.2% 17.05% 17%;height:1.85em;align-items:center;
+  display:grid;grid-template-columns:7.6% 14.9% 17% 17.25% 8.95% 17.05% 17.25%;height:2.22em;align-items:center;
   margin:0;border:0;background:none;padding:0
 }
 #chart-page .ref-static .ref-matrix tr{grid-template-columns:14% 25% 24% 29%;padding-left:7%}
 #chart-page .ref-matrix :is(th,td) {
-  font:400 1em/1.35 var(--sans);color:#070707;text-align:left;white-space:nowrap;
+  font:400 1em/1.35 var(--sans);color:var(--ink);text-align:left;white-space:nowrap;
   border:0;padding:0;margin:0;background:none;letter-spacing:0
 }
-#chart-page .ref-matrix th{color:var(--cinnabar)}
-#chart-page .ref-matrix .ref-kin span{margin-left:.33em}
-#chart-page .ref-matrix .ref-motion{font:400 1.05em/1 Arial,var(--sans)}
+#chart-page .ref-matrix th{color:#535e6d;font-size:.92em}
+#chart-page .ref-matrix .ref-hidden{font-size:.88em}
+#chart-page .ref-matrix tr[data-position="4"]{border-bottom:1px dashed #e6e8ed}
+#chart-page .ref-matrix .ref-kin span{margin-left:.22em}
+#chart-page .ref-matrix .ref-motion{font:500 .93em/1 Arial,var(--sans);color:var(--cinnabar);padding-left:.31em}
 #chart-page .ref-matrix .ref-focus{color:#9c311e;text-decoration:underline;text-underline-offset:3px}
 #chart-page .ref-matrix .drawing :is(button,.after-line){
-  display:flex;width:100%;margin:0;padding:0;gap:0;min-height:0;height:1.84em;align-items:center;justify-content:flex-start;
+  display:flex;width:100%;margin:0;padding:0;gap:0;min-width:0;min-height:0;height:2.12em;align-items:center;justify-content:flex-start;
   color:#050505;font:inherit;background:none;border:0;border-radius:0;box-shadow:none
 }
 #chart-page .ref-matrix .drawing button:hover{background:#f7f7f7}
 #chart-page .ref-matrix .drawing .yao{
   display:flex;flex:none;align-items:stretch;justify-content:space-between;gap:16%;background:none;
-  width:66%;height:.74em;min-height:0;color:#050505;box-shadow:none;margin:0;padding:0;border:none
+  width:66%;height:.69em;min-height:0;color:#050505;box-shadow:none;margin:0;padding:0;border:none
 }
-#chart-page .ref-matrix .yao i{display:block;flex:1 1 auto;width:auto;height:100%;border-radius:0;background:currentColor}
+#chart-page .ref-matrix .yao i{display:block;flex:1 1 auto;width:auto;height:100%;border-radius:1px;background:currentColor}
 #chart-page .ref-matrix .drawing .yao.moving{color:var(--cinnabar)}
-#chart-page .ref-role{display:block;margin-left:5%;text-align:center;line-height:1.1}
-#chart-page .ref-notes{padding:.93em 0 0}
-#chart-page .ref-notes label{display:flex;align-items:flex-start;gap:.38em;font:inherit;color:#080808;white-space:nowrap}
+#chart-page .ref-role{display:block;margin-left:5%;text-align:center;line-height:1.1;font-size:.9em;font-weight:580}
+#chart-page .ref-notes{padding:1.15em 0 0;font-size:.93em}
+#chart-page .ref-notes label{display:flex;align-items:flex-start;gap:1em;font:inherit;font-weight:560;color:var(--ink);white-space:nowrap}
 #chart-page .ref-notes textarea{
-  flex:1;resize:none;min-height:1.45em;min-width:0;width:100%;height:1.45em;font:inherit;line-height:1.4;
+  flex:1;resize:none;min-height:1.45em;min-width:0;width:100%;height:1.45em;font:inherit;font-weight:400;line-height:1.4;
   padding:0;margin:0;display:block;box-shadow:none;background:none;border:0;border-radius:0;
   overflow:hidden;outline:none;color:#181818;scroll-margin:4em;overflow-wrap:anywhere;field-sizing:content
 }
-#chart-page .ref-notes>textarea{margin-top:.92em}
-#chart-page .ref-notes textarea::placeholder{color:#c9c9c9}
-#chart-page .ref-notes textarea:focus{box-shadow:inset 0 -1px #9bc2b2}
+#chart-page .ref-notes label+label{margin-top:1.05em}
+#chart-page .ref-notes textarea::placeholder{color:#89919f}
+#chart-page .ref-notes textarea:focus{box-shadow:inset 0 -1px #788393}
 .ref-list{display:grid;grid-template-columns:1fr;gap:10px;margin-top:14px}
 .ref-list.simple{grid-template-columns:repeat(3,1fr);font-size:14px}
 .ref-list p{font-size:13px;color:#747474}
@@ -1536,13 +1556,15 @@ body[data-current-method=liuyao] #chart-page .sheet-bar>div :is([data-action=cha
 body[data-current-method=liuyao] #modal .yao.moving i{background:#c83329}
 @media(min-width:650px) {
   body[data-page=chart][data-current-method=liuyao]{--ref-type:20px}
-  body[data-current-method=liuyao] #chart-page .sheet-bar {height:70px}
+  body[data-page=chart][data-current-method=liuyao] #route-main{padding-bottom:calc(69px + var(--safe-b))}
+  body[data-current-method=liuyao] #route-main #chart-page{min-height:calc(100dvh - 69px - var(--safe-b))}
+  body[data-current-method=liuyao] #chart-page .sheet-bar {height:62px}
   #chart-page #result .ref-sheet{padding:1em 6.25% .95em}
   #chart-page .ref-matrix tr{height:2.06em}
   #chart-page .ref-board{margin-top:1.2em}
-  #chart-page .ref-stars{line-height:1.7}
-  body[data-current-method=liuyao] #chart-page .sheet-bar>div{border-top:1px solid #f0f0f0}
-  body[data-current-method=liuyao] #chart-page .sheet-bar>div :is(#save-btn,.ref-button){min-height:63px}
+  #chart-page .ref-stars{line-height:1.6}
+  body[data-current-method=liuyao] #chart-page .sheet-bar>div{padding-inline:4%}
+  body[data-current-method=liuyao] #chart-page .sheet-bar>div :is(#save-btn,.ref-button){min-height:48px}
 }
 @media print {
   body[data-current-method=liuyao] #chart-page .sheet-bar{display:none}
@@ -1556,7 +1578,7 @@ body.large #chart-page .ref-stars{grid-template-columns:repeat(4,minmax(0,1fr));
 body.large #chart-page .ref-stars span{white-space:normal;overflow-wrap:anywhere}
 body.large #chart-page .ref-matrix .ref-kin span{margin-left:.23em}
 body.compact #chart-page .ref-stars{line-height:1.37;margin-top:.7em}
-body.compact #chart-page .ref-board{margin-top:.8em;padding:.8em 0}
+body.compact #chart-page .ref-board{margin-top:.95em;padding:0 0 .8em}
 body.compact #chart-page .ref-matrix tr,body.compact #chart-page .ref-matrix .drawing :is(button,.after-line){height:1.63em}
 @media(max-width:350px){#inputs .top-b .b-demo{font-size:10px;padding:1px 4px}}
 
@@ -14872,7 +14894,7 @@ SOFTWARE.
     const c=contexts.get(id)||{kind:'new'};
     $('#case-kind').dataset.kind=c.kind;
     $('#case-kind').textContent={example:'示例参数',new:'起盘参数',draft:'当前草稿',saved:'档案参数'}[c.kind]||'起盘参数';
-    $('#save-btn').innerHTML=id==='liuyao'?'保存':icon('save')+'保存盘例';
+    $('#save-btn').innerHTML=icon('save')+(id==='liuyao'?'保存':'保存盘例');
   }
   function edited(){const c=contexts.get(id);contexts.set(id,{kind:'draft',record:c?.record,title:c?.record?'从「'+c.record.title+'」修改':undefined});caseStatus();}
   let knowledgeState=null;
@@ -15412,7 +15434,7 @@ SOFTWARE.
   }
   function sixSheet(r,question){
     const c=r.calendar,pair=r.rows.some(x=>x.moving),stars=chartStars(r);
-    const title=(h,after)=>`<div data-hex="${after?'changed':'base'}" aria-label="${after?'变卦':'本卦'} ${h.name}"><div class="hex-name">${h.name}</div><small>${rStage(r,after)}${pair?'':' · 静卦'}</small></div>`;
+    const title=(h,after)=>`<div data-hex="${after?'changed':'base'}" aria-label="${after?'变卦':'本卦'} ${h.name}"><div class="ref-name"><span>${after?'变卦':'本卦'}</span><div class="hex-name">${h.name}</div></div><small>${rStage(r,after)}${pair?'':' · 静卦'}</small></div>`;
     const kin=v=>`<td class="ref-kin ${v.isFocus?'ref-focus':''}" aria-label="${v.relation+v.stem+v.branch+v.element}">${rShort(v)}<span>${v.stem+v.branch}</span></td>`;
     const glyph=(x,after=false)=>{
       const v=after?x.changed:x;
@@ -15429,16 +15451,16 @@ SOFTWARE.
     const note=displayed.coordNote??contexts.get(id)?.record?.note??'';
     return `<article class="ref-sheet">
        <div class="ref-date"><time datetime="${escape(displayed.datetime)}">${rDate()}</time>
-       <div>${c.pillars.map((v,i)=>`<span>${v}</span>${'年月日时'[i]}`).join(' ')}</div>
-       <div>旬空 <b>${c.voidBranches}</b> 旬首 <b>${rXun(r)}</b> <span>${rMethod()}</span></div></div>
-       ${stars.length?`<button type="button" data-action="ref-stars" aria-label="查看神煞来源与落位" class="ref-stars${stars.some(([k,v])=>k.length>2||v.length>2)?' long':''}">${stars.map(([k,v])=>`<span>${escape(k)}-<em>${escape(v)}</em></span>`).join('')}</button>`:''}
+       <div class="ref-pillars">${c.pillars.map((v,i)=>`<span><strong>${v}</strong>${'年月日时'[i]}</span>`).join(' ')}</div>
+       <div class="ref-cycle">旬空 <b>${c.voidBranches}</b> 旬首 <b>${rXun(r)}</b> <span class="ref-mode">${rMethod()}</span></div></div>
+       ${stars.length?`<button type="button" data-action="ref-stars" aria-label="查看神煞来源与落位" class="ref-stars${stars.some(([k,v])=>k.length>2||v.length>2)?' long':''}">${stars.map(([k,v])=>`<span>${escape(k)}<em>${escape(v)}</em></span>`).join('')}</button>`:''}
        <div class="ref-board ${pair?'':'ref-static'}">
          <hr><div class="ref-heading">${title(r.base,false)}${pair?title(r.changed,true):''}</div>
          <table class="ref-matrix" aria-label="六神、伏神、本卦${pair?'与变卦':''}，从上爻至初爻"><tbody>${rows}</tbody></table><hr>
        </div>
        ${route.undoToken?'<button type="button" class="text-btn" data-action="undo-line">撤回改爻</button>':''}
        <div class="ref-notes"><label>占问<textarea rows="1" data-note="question" maxlength="180" aria-label="占问" placeholder="所问之事">${escape(displayed.question??question)}</textarea></label>
-       <textarea rows="1" data-note="coordNote" maxlength="4000" aria-label="背景、断语、反馈" placeholder="背景、断语、反馈">${escape(note)}</textarea></div>
+       <label>笔记<textarea rows="1" data-note="coordNote" maxlength="4000" aria-label="背景、断语、反馈" placeholder="背景、断语、反馈">${escape(note)}</textarea></label></div>
     </article>`;
   }
   function fitNote(el){
@@ -16397,6 +16419,12 @@ SOFTWARE.
       tick:'m4 12 5 5L20 6',arrow:'M3 12h17m-6-6 6 6-6 6'
     });
     set('.brandmark','<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 3H32L29 10H3ZM3 13H14L11 20H0ZM18 13H29L26 20H15ZM3 23H29L26 30H0Z"/></svg>');
+    paths.frame='M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5M7 8h10v8H7z';
+    set('.ref-title','<span aria-hidden="true">'+$('.brandmark').innerHTML+'</span>六爻排盘');
+    for(const [action,glyph] of [['image','frame'],['copy-result','copy'],['ref-calendar','calendar']]){
+      const button=$('.ref-button[data-action="'+action+'"]');
+      button.innerHTML=icon(glyph)+button.textContent;
+    }
     set('#find-btn',icon('search'));
     set('.catalog-trigger',icon('grid')+'切换门类'+icon('chev'));
     set('#settings-btn',icon('settings'));
