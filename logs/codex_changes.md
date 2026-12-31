@@ -315,3 +315,9 @@
 - node --test *.test.js notion/server.test.js 全部 82 项通过。Chromium 下 node scripts/test-ui.mjs --http-only 通过，覆盖 13 门、六爻编辑和存档、旧版导入、工具、模拟网关与 320、360、390、740×360 触屏。另实测手机及桌面保存重读。受管理策略限制，未做 Chromium 的 file 协议直开；未使用真实 Notion 账号。
 - 五包均已重建，python3 scripts/verify-release.py 核对每包 26 项资源和冻结版本摘要通过，sha256sum -c SHA256SUMS 五项通过。Linux 便携版在隔离 X11 会话下保留沙箱实测启动、读盘、导入与模拟网关通过。Windows 已验 CRC、x64 PE 和版本，Debian 已验架构、内容、权限与版本。未实测 Windows 运行和 Debian 系统安装。
 - 用户原签名已遗失，本次沿用 2.0.0 开发测试包签名，包名 app.guanxiang.studio，签名密钥保留在本地。APK 的 v2/v3 签名、证书、对齐、包名、版本与资源均通过校验。以两版测试 APK 的解包内容离线测试同源盘例与备注迁移通过，未在 Android 真机或模拟器实测覆盖安装。旧签名用户须先导出确认备份，再卸载重装并导入。
+
+## 2026-12-31 · 观象 2.1.0 GitHub 发布附件验收
+
+- main 的应用源码 0a095fd 已推送并核对。因当前环境无法直接上传 Release 附件，独立分支 release/v2.1.0 的 9d89fa1 增加 .github/workflows/release-2.1.yml 与 signed/guanxiang-android.apk，仅提供已签名成品。工作流 [52921688901](https://github.com/ShangGuanPeiYin/GuanXiang/actions/runs/52921688901) 按固定源码重新测试、核验 APK、构建其他平台并上传至指定草稿，全程通过。
+- 回下载五包及清单，六个文件的大小和 SHA-256 与 GitHub 记录一致。用 scripts/verify-release.py --dist 复验五包，每包 26 项运行资源一致，重算的清单与附件完全相同。APK 与本机构建逐字节一致，复核签名证书、v2/v3、对齐、包名、版本均通过。Web 26 项、Windows 100 项、Linux 便携版 100 个文件的内容与本地测试版逐项一致，Debian 的架构、版本、权限和对应文件哈希通过复核。
+- 以实际发布附件刷新 dist/ 下的五个包和 SHA256SUMS，最终清单复验 5/5 通过。独立构建的归档摘要存在差异，因此主分支此次仅同步最终摘要和日志，应用源码未变。Android 真机及模拟器覆盖更新、Windows 实机运行、Debian 系统安装、Chromium 文件直开及真实 Notion 账户仍未验证。
